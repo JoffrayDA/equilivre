@@ -1,0 +1,11 @@
+.section {
+  margin-bottom: var(--space-6);
+}
+
+.heading {
+  margin-bottom: var(--space-4);
+  font-size: var(--text-lg);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}

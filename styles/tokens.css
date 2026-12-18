@@ -24,6 +24,31 @@
   --color-wood-dark: #6b4225;
   --color-bookmark: #b0262a;
 
+  /* Couvertures dessinées : 9 palettes (fond, encre du texte, motif, motif secondaire) */
+  --cover-1-bg: #7a2b22; --cover-1-ink: #f0dcb4; --cover-1-motif: #e8c98c; --cover-1-motif-2: #b6825f;
+  --cover-2-bg: #2f4a3c; --cover-2-ink: #e8d5a8; --cover-2-motif: #dcc797; --cover-2-motif-2: #8fa38a;
+  --cover-3-bg: #3a2a22; --cover-3-ink: #d98c4e; --cover-3-motif: #d48a4f; --cover-3-motif-2: #8a5a3a;
+  --cover-4-bg: #8b4c1c; --cover-4-ink: #f3e3c2; --cover-4-motif: #f3dfb5; --cover-4-motif-2: #d6b48a;
+  --cover-5-bg: #2b3a58; --cover-5-ink: #e6d6b0; --cover-5-motif: #dcc89a; --cover-5-motif-2: #7d8aa6;
+  --cover-6-bg: #1f4a4f; --cover-6-ink: #e4e6cf; --cover-6-motif: #cfe0c7; --cover-6-motif-2: #7fa8a0;
+  --cover-7-bg: #33264a; --cover-7-ink: #e9d7a6; --cover-7-motif: #e3c98f; --cover-7-motif-2: #8e7aa8;
+  --cover-8-bg: #50502e; --cover-8-ink: #ece0bd; --cover-8-motif: #e6d8ae; --cover-8-motif-2: #9a986a;
+  --cover-9-bg: #5a1e2b; --cover-9-ink: #ead2b0; --cover-9-motif: #dfc19a; --cover-9-motif-2: #a0636d;
+
+  /* Dimensions des couvertures et étagères */
+  --cover-height: 8.5rem;
+  --cover-ratio-default: 0.7;   /* largeur / hauteur d'une couverture dessinée */
+  --cover-ratio-min: 0.5;       /* image très étroite : élargie et recadrée */
+  --cover-radius: 2px 5px 5px 2px;
+  --cover-spine: rgb(0 0 0 / 0.22);
+  --cover-title-size: 0.9375rem;
+  --cover-title-size-long: 0.78rem;
+  --cover-author-size: 0.875rem;
+  --shelf-gap: 1rem;
+  --shelf-inset: 0.625rem;
+  --shelf-plank-height: 0.6875rem;
+  --shelf-shadow: 0 6px 8px -4px rgb(42 28 20 / 0.45);
+
   /* Logo : pile de livres */
   --logo-1: #7b2c22;
   --logo-2: #2f4a3c;
