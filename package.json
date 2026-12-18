@@ -12,11 +12,14 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "hyphen": "^1.14.1",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
+    "@types/hyphen": "^1.14.0",
     "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",

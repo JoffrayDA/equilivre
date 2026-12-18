@@ -1,6 +1,7 @@
+import "server-only";
 import { authorShort } from "@/lib/covers/authorShort";
 import { coverMotif, coverPalette } from "@/lib/covers/hash";
-import { isLongTitle } from "@/lib/covers/titleSize";
+import { fitAuthor, fitTitle } from "@/lib/covers/titleFit";
 import { CoverMotif } from "./CoverMotif";
 import styles from "./covers.module.css";
 
@@ -13,6 +14,9 @@ type Props = {
 
 export function GeneratedCover({ title, author, withBookmark }: Props) {
   const palette = coverPalette(title);
+  const fitted = fitTitle(title, withBookmark);
+  const shortAuthor = authorShort(author);
+  const fittedAuthor = shortAuthor ? fitAuthor(shortAuthor) : null;
   const style = {
     "--bg": `var(--cover-${palette}-bg)`,
     "--ink": `var(--cover-${palette}-ink)`,
@@ -24,15 +28,25 @@ export function GeneratedCover({ title, author, withBookmark }: Props) {
     <div className={`${styles.cover} ${styles.generated}`} style={style}>
       <p
         className={styles.title}
-        data-long={isLongTitle(title, withBookmark) || undefined}
+        data-size={fitted.size}
         data-bookmark={withBookmark || undefined}
+        title={fitted.truncated ? title : undefined}
       >
-        {title}
+        {fitted.text}
       </p>
       <div className={styles.motif}>
         <CoverMotif name={coverMotif(title)} />
       </div>
-      {author ? <p className={styles.author}>{authorShort(author)}</p> : null}
+      {fittedAuthor ? (
+        <p
+          className={styles.author}
+          data-size={fittedAuthor.size}
+          data-wrap={fittedAuthor.wrap || undefined}
+          title={fittedAuthor.text !== author ? author ?? undefined : undefined}
+        >
+          {fittedAuthor.text}
+        </p>
+      ) : null}
     </div>
   );
 }

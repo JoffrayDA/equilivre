@@ -6,7 +6,7 @@ export const COVER_MOTIFS = [
   "riviere",
   "barres",
   "dunes",
-  "echelle",
+  "soleil",
   "vagues",
   "lune",
   "montagnes",

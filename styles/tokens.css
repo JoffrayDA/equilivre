@@ -42,8 +42,11 @@
   --cover-radius: 2px 5px 5px 2px;
   --cover-spine: rgb(0 0 0 / 0.22);
   --cover-title-size: 0.9375rem;
-  --cover-title-size-long: 0.78rem;
+  --cover-title-size-small: 0.78125rem;
+  --cover-title-size-xsmall: 0.6875rem;
   --cover-author-size: 0.875rem;
+  --cover-author-size-small: 0.75rem;
+  --cover-author-size-xsmall: 0.6875rem;
   --shelf-gap: 1rem;
   --shelf-inset: 0.625rem;
   --shelf-plank-height: 0.6875rem;

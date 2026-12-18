@@ -44,12 +44,15 @@ function shapes(name: CoverMotifName) {
           <path d="M0 44 C20 26 40 28 58 40 C72 50 86 38 100 34 L100 58 L0 58 Z" fill={M2} />
         </>
       );
-    case "echelle":
+    case "soleil":
       return (
-        <g fill={M}>
-          <path d="M44 4 L56 4 L80 58 L68 58 L50 16 L32 58 L20 58 Z" />
-          <rect x="34" y="22" width="32" height="6" />
-          <rect x="28" y="38" width="44" height="6" />
+        <g transform="translate(50 30)">
+          <g stroke={M2} strokeWidth="4" strokeLinecap="round">
+            {[0, 45, 90, 135, 180, 225, 270, 315].map((angle) => (
+              <line key={angle} x1="0" y1="-19" x2="0" y2="-27" transform={`rotate(${angle})`} />
+            ))}
+          </g>
+          <circle r="13" fill={M} />
         </g>
       );
     case "vagues":

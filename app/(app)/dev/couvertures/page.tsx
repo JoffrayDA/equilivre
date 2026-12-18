@@ -39,6 +39,9 @@ const DESSINEES: DemoBook[] = [
   { id: "d7", title: "Chroniques d’un été sans fin au bord du lac gelé, tome II : le retour", author: "Clara Ménard, Paul Ménard", favorite: true },
   { id: "d8", title: "Nuit", author: "Ève Sandor" },
   { id: "d9", title: "Ce que la marée laisse", author: "Yann Le Goff" },
+  { id: "d10", title: "Siddhartha", author: "Hugo Vasseur", favorite: true },
+  { id: "d11", title: "Bibliothèque", author: "Rose Aubert" },
+  { id: "d12", title: "Extraordinairement incompréhensible", author: "Max Ledoux", favorite: true },
 ];
 
 const MELANGE: DemoBook[] = [

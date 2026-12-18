@@ -1,5 +1,6 @@
 import { toRows } from "@/lib/covers/rows";
 import { BookCover, type CoverBook } from "./BookCover";
+import { GeneratedCover } from "./GeneratedCover";
 import styles from "./covers.module.css";
 
 export const BOOKS_PER_SHELF = 3;
@@ -13,7 +14,12 @@ export function Shelf<T extends CoverBook & { id: string }>({ books }: { books: 
           <ul className={styles.row}>
             {row.map((book) => (
               <li key={book.id} className={styles.slot}>
-                <BookCover book={book} />
+                <BookCover
+                  book={book}
+                  fallback={
+                    <GeneratedCover title={book.title} author={book.author} withBookmark={book.favorite} />
+                  }
+                />
               </li>
             ))}
           </ul>

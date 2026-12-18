@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Bookmark } from "./Bookmark";
-import { GeneratedCover } from "./GeneratedCover";
 import styles from "./covers.module.css";
 
 export type CoverBook = {
@@ -17,9 +16,10 @@ const MIN_REAL_WIDTH = 10;
 
 /**
  * Couverture à hauteur fixe. Une image garde son format (largeur libre, bornée) ;
- * sans image ou si elle ne charge pas, on dessine une couverture avec le titre.
+ * sans image ou si elle ne charge pas, on affiche `fallback` : la couverture
+ * dessinée, préparée côté serveur (césure et mesure du titre restent hors du navigateur).
  */
-export function BookCover({ book }: { book: CoverBook }) {
+export function BookCover({ book, fallback }: { book: CoverBook; fallback: React.ReactNode }) {
   const [failed, setFailed] = useState(false);
   const imgRef = useRef<HTMLImageElement>(null);
 
@@ -50,7 +50,7 @@ export function BookCover({ book }: { book: CoverBook }) {
           />
         </div>
       ) : (
-        <GeneratedCover title={book.title} author={book.author} withBookmark={book.favorite} />
+        fallback
       )}
       {book.favorite ? (
         <>
