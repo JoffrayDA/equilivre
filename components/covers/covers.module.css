@@ -151,6 +151,17 @@
   min-width: 0;
 }
 
+.link {
+  display: block;
+  max-width: 100%;
+  border-radius: var(--cover-radius);
+  transition: transform 0.15s;
+}
+
+.link:active {
+  transform: translateY(-3px);
+}
+
 .plank {
   height: var(--shelf-plank-height);
   border-radius: 1px;

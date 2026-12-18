@@ -17,3 +17,16 @@ export async function getBookWithReadings(id: string) {
   if (error) throw new Error(`Lecture du livre impossible : ${error.message}`);
   return data;
 }
+
+/** Toutes mes lectures avec leur livre, de la plus récente à la plus ancienne. */
+export async function getReadingsWithBooks() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("readings")
+    .select("id, finished_on, finished_year, favorite, created_at, book:books(id, title, author, cover_url)")
+    .order("finished_year", { ascending: false, nullsFirst: false })
+    .order("finished_on", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`Lecture des lectures impossible : ${error.message}`);
+  return data;
+}

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { toRows } from "@/lib/covers/rows";
 import { BookCover, type CoverBook } from "./BookCover";
 import { GeneratedCover } from "./GeneratedCover";
@@ -5,8 +6,14 @@ import styles from "./covers.module.css";
 
 export const BOOKS_PER_SHELF = 3;
 
+export type ShelfBook = CoverBook & {
+  id: string;
+  /** Si présent, toucher la couverture ouvre cette page. */
+  href?: string;
+};
+
 /** Livres posés par trois sur des étagères en bois. */
-export function Shelf<T extends CoverBook & { id: string }>({ books }: { books: readonly T[] }) {
+export function Shelf({ books }: { books: readonly ShelfBook[] }) {
   return (
     <div className={styles.shelves}>
       {toRows(books, BOOKS_PER_SHELF).map((row) => (
@@ -14,12 +21,17 @@ export function Shelf<T extends CoverBook & { id: string }>({ books }: { books: 
           <ul className={styles.row}>
             {row.map((book) => (
               <li key={book.id} className={styles.slot}>
-                <BookCover
-                  book={book}
-                  fallback={
-                    <GeneratedCover title={book.title} author={book.author} withBookmark={book.favorite} />
-                  }
-                />
+                {book.href ? (
+                  <Link
+                    href={book.href}
+                    className={styles.link}
+                    aria-label={book.author ? `${book.title}, ${book.author}` : book.title}
+                  >
+                    <Cover book={book} />
+                  </Link>
+                ) : (
+                  <Cover book={book} />
+                )}
               </li>
             ))}
           </ul>
@@ -27,5 +39,14 @@ export function Shelf<T extends CoverBook & { id: string }>({ books }: { books: 
         </div>
       ))}
     </div>
+  );
+}
+
+function Cover({ book }: { book: ShelfBook }) {
+  return (
+    <BookCover
+      book={book}
+      fallback={<GeneratedCover title={book.title} author={book.author} withBookmark={book.favorite} />}
+    />
   );
 }

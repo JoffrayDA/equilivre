@@ -1,0 +1,64 @@
+.loading {
+  padding: var(--space-6) 0;
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.years {
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin-bottom: var(--space-5);
+  font-weight: inherit;
+}
+
+.year {
+  font-family: var(--font-display);
+  font-size: var(--text-year);
+  font-weight: var(--font-weight-title);
+  line-height: 1;
+}
+
+.count {
+  font-size: var(--text-base);
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) 0;
+  text-align: center;
+}
+
+.emptyTitle {
+  font-size: var(--text-lg);
+  font-weight: 500;
+}
+
+.emptyText {
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.emptyButton {
+  display: grid;
+  place-items: center;
+  min-height: 3rem;
+  margin-top: var(--space-3);
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-size: var(--text-lg);
+}
