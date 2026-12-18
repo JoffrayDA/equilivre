@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // Autorise le téléphone sur le réseau local à charger le serveur de dev.
+  allowedDevOrigins: ["192.168.1.186"],
   cacheComponents: true,
   partialPrefetching: true,
 };
