@@ -1,0 +1,19 @@
+/* Base minimale. Les variables de thème (couleurs, polices) arrivent à l'étape 2. */
+
+* {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+body {
+  min-height: 100dvh;
+  padding: 2rem 1.5rem;
+  font-family: Georgia, serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
