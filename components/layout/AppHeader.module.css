@@ -1,0 +1,37 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--header-height);
+  padding-top: calc(env(safe-area-inset-top) + var(--space-4));
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: var(--text-brand);
+  font-weight: var(--font-weight-title);
+  letter-spacing: -0.01em;
+}
+
+.add {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-full);
+  color: var(--color-accent);
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.add:hover,
+.add:active {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}

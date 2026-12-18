@@ -1,0 +1,6 @@
+.empty {
+  padding: var(--space-6) 0;
+  font-size: var(--text-lg);
+  font-style: italic;
+  color: var(--color-text-muted);
+}
