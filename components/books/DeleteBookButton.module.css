@@ -1,0 +1,48 @@
+.ask {
+  padding: var(--space-2) 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font-size: var(--text-base);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.danger,
+.cancel {
+  flex: 1;
+  min-height: 2.75rem;
+  border-radius: var(--radius-full);
+  font-size: var(--text-base);
+  cursor: pointer;
+}
+
+.danger {
+  border: none;
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.danger:disabled {
+  opacity: 0.7;
+}
+
+.cancel {
+  border: 1px solid var(--color-border);
+  background: none;
+}

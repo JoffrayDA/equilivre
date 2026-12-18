@@ -6,14 +6,18 @@ import { NAV_ITEMS, isNavActive } from "@/lib/navigation";
 import { NavIcon } from "./NavIcon";
 import styles from "./BottomNav.module.css";
 
+/** Barre du bas avec l'onglet actif (lit l'URL : à placer dans un <Suspense>). */
 export function BottomNav() {
-  const pathname = usePathname();
+  return <BottomNavLinks pathname={usePathname()} />;
+}
 
+/** Même barre ; sans `pathname`, aucun onglet n'est mis en avant (affichage d'attente). */
+export function BottomNavLinks({ pathname }: { pathname?: string }) {
   return (
     <nav className={styles.nav} aria-label="Navigation principale">
       <ul className={styles.list}>
         {NAV_ITEMS.map((item) => {
-          const active = isNavActive(item.href, pathname);
+          const active = pathname ? isNavActive(item.href, pathname) : false;
           return (
             <li key={item.href}>
               <Link

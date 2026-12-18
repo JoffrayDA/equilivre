@@ -1,0 +1,196 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  border: none;
+}
+
+.label {
+  padding: 0;
+  font-size: var(--text-base);
+  font-weight: 500;
+}
+
+.required {
+  margin-left: var(--space-1);
+  font-size: var(--text-sm);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.field input:not([type="radio"]),
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 3rem;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 1.0625rem; /* ≥ 16 px : pas de zoom automatique sur iPhone */
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field [aria-invalid="true"] {
+  border-color: var(--color-accent);
+}
+
+.field [hidden] {
+  display: none;
+}
+
+.error,
+.formError {
+  color: var(--color-accent);
+  font-style: italic;
+}
+
+/* Choix en boutons segmentés */
+.segmented {
+  display: flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.segmented label {
+  flex: 1;
+}
+
+.segmented input,
+.stars input,
+.check input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.segmented span {
+  display: grid;
+  place-items: center;
+  min-height: 2.75rem;
+  padding: 0 var(--space-2);
+  text-align: center;
+  cursor: pointer;
+}
+
+.segmented label + label span {
+  border-left: 1px solid var(--color-border);
+}
+
+.segmented input:checked + span {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.segmented input:focus-visible + span,
+.stars input:focus-visible + span,
+.check input:focus-visible + span {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+/* Note en étoiles */
+.stars {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.stars span {
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  font-size: 1.75rem;
+  line-height: 1;
+  color: var(--color-border);
+  cursor: pointer;
+}
+
+.stars span[data-on] {
+  color: var(--color-accent);
+}
+
+.stars .noRating span {
+  min-width: auto;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.stars .noRating input:checked + span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Coup de cœur */
+.check span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2.75rem;
+  font-size: var(--text-base);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.check span::before {
+  content: "";
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.check input:checked + span::before {
+  border-color: var(--color-bookmark);
+  background: var(--color-bookmark) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 80% no-repeat;
+}
+
+/* Boutons */
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+}
+
+.submit {
+  width: 100%;
+  min-height: 3rem;
+  border: none;
+  border-radius: var(--radius-full);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  font-size: var(--text-lg);
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.cancel {
+  padding: var(--space-2);
+  color: var(--color-text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -1,5 +1,6 @@
 import { AppHeader } from "@/components/layout/AppHeader";
-import { BottomNav } from "@/components/layout/BottomNav";
+import { Suspense } from "react";
+import { BottomNav, BottomNavLinks } from "@/components/layout/BottomNav";
 import styles from "./layout.module.css";
 
 export default function AppLayout({ children }: LayoutProps<"/">) {
@@ -9,7 +10,9 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
         <AppHeader />
         <main>{children}</main>
       </div>
-      <BottomNav />
+      <Suspense fallback={<BottomNavLinks />}>
+        <BottomNav />
+      </Suspense>
     </>
   );
 }

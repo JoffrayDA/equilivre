@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { BookCover } from "@/components/covers/BookCover";
+import { GeneratedCover } from "@/components/covers/GeneratedCover";
+import { DeleteBookButton } from "@/components/books/DeleteBookButton";
+import { finishedLabel } from "@/lib/books/display";
+import { formatLabel, genreLabel } from "@/lib/books/labels";
+import { getBookWithReadings } from "@/lib/books/queries";
+import styles from "./page.module.css";
+
+export const metadata: Metadata = { title: "Fiche du livre" };
+
+export default function FicheLivrePage({ params }: PageProps<"/livre/[id]">) {
+  return (
+    <Suspense fallback={<p className={styles.loading}>Chargement…</p>}>
+      <Fiche params={params} />
+    </Suspense>
+  );
+}
+
+async function Fiche({ params }: { params: PageProps<"/livre/[id]">["params"] }) {
+  const { id } = await params;
+  const book = await getBookWithReadings(id);
+  if (!book) notFound();
+
+  const favorite = book.readings.some((r) => r.favorite);
+  const details = [
+    ["Genre", genreLabel(book.genre)],
+    ["Pages", book.pages?.toLocaleString("fr-FR")],
+  ].filter((d): d is [string, string] => Boolean(d[1]));
+
+  return (
+    <article className={styles.fiche}>
+      <div className={styles.cover}>
+        <BookCover
+          book={{ title: book.title, author: book.author, coverUrl: book.cover_url, favorite }}
+          fallback={<GeneratedCover title={book.title} author={book.author} withBookmark={favorite} />}
+        />
+      </div>
+
+      <header className={styles.header}>
+        <h1 className={styles.title}>{book.title}</h1>
+        {book.author ? <p className={styles.author}>{book.author}</p> : null}
+        {favorite ? <p className={styles.favorite}>Coup de cœur</p> : null}
+      </header>
+
+      {details.length > 0 ? (
+        <dl className={styles.details}>
+          {details.map(([term, value]) => (
+            <div key={term}>
+              <dt>{term}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+
+      <ul className={styles.readings}>
+        {book.readings.map((reading) => (
+          <li key={reading.id} className={styles.reading}>
+            <p className={styles.date}>{finishedLabel(reading)}</p>
+            <p className={styles.meta}>
+              {reading.rating ? (
+                <span className={styles.rating} aria-label={`Note : ${reading.rating} sur 5`}>
+                  {"★".repeat(reading.rating)}
+                  <span className={styles.ratingOff}>{"★".repeat(5 - reading.rating)}</span>
+                </span>
+              ) : null}
+              {formatLabel(reading.format) ? <span>{formatLabel(reading.format)}</span> : null}
+            </p>
+            {reading.comment ? <p className={styles.comment}>{reading.comment}</p> : null}
+          </li>
+        ))}
+      </ul>
+
+      <div className={styles.actions}>
+        <Link href={`/livre/${book.id}/modifier`} className={styles.edit}>
+          Modifier
+        </Link>
+        <DeleteBookButton bookId={book.id} title={book.title} />
+      </div>
+    </article>
+  );
+}

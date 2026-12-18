@@ -1,0 +1,122 @@
+.loading {
+  padding: var(--space-6) 0;
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.fiche {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-top: var(--space-4);
+}
+
+/* Couverture agrandie, mêmes proportions que sur l'étagère */
+.cover {
+  display: flex;
+  justify-content: center;
+  zoom: 1.5;
+}
+
+.header {
+  text-align: center;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--text-year);
+  font-weight: var(--font-weight-title);
+  line-height: 1.15;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.author {
+  margin-top: var(--space-1);
+  font-size: var(--text-lg);
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.favorite {
+  margin-top: var(--space-2);
+  color: var(--color-bookmark);
+  font-style: italic;
+}
+
+.details {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-6);
+  text-align: center;
+}
+
+.details dt {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.details dd {
+  font-size: var(--text-lg);
+}
+
+.readings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.reading {
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.date {
+  font-size: var(--text-lg);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.rating {
+  color: var(--color-accent);
+  letter-spacing: 0.1em;
+}
+
+.ratingOff {
+  color: var(--color-border);
+}
+
+.comment {
+  margin-top: var(--space-2);
+  font-style: italic;
+  white-space: pre-line;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.edit {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 3rem;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-full);
+  color: var(--color-accent);
+  font-size: var(--text-lg);
+}
+
+.actions > form {
+  width: 100%;
+}
