@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LogoutButton } from "@/components/auth/LogoutButton";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { PageTitle } from "@/components/layout/PageTitle";
 
@@ -9,6 +10,8 @@ export default function BilanPage() {
     <>
       <PageTitle>Bilan</PageTitle>
       <EmptyState>Le bilan apparaîtra après vos premières lectures.</EmptyState>
+      {/* Provisoire : rejoindra le menu des réglages (étape 15). */}
+      <LogoutButton />
     </>
   );
 }

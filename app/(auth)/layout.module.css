@@ -1,0 +1,9 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100dvh;
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + var(--space-6)) var(--page-gutter) var(--space-6);
+}
