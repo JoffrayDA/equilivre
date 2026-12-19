@@ -110,3 +110,38 @@
   color: var(--color-accent);
   letter-spacing: 0.1em;
 }
+
+/* ---------- Ma bibliothèque, toutes années confondues ---------- */
+
+.summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+
+.summaryTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  text-align: center;
+  color: var(--color-text);
+}
+
+.summaryNumber {
+  font-family: var(--font-display);
+  font-size: var(--text-year);
+  font-weight: var(--font-weight-title);
+  line-height: 1;
+}
+
+.summaryTile .caption {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.2;
+  color: var(--color-text-muted);
+}

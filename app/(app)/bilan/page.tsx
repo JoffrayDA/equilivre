@@ -8,17 +8,21 @@ import { GenreChart } from "@/components/stats/GenreChart";
 import { GoalTile } from "@/components/stats/GoalTile";
 import { MonthChart } from "@/components/stats/MonthChart";
 import { bookCountLabel } from "@/lib/books/numberWords";
-import { getBilanReadings, getGoal } from "@/lib/books/queries";
+import { inLibrary, statusCounts } from "@/lib/books/library";
+import { getBilanReadings, getGoal, getLibraryBooks } from "@/lib/books/queries";
 import { bilanYears, yearStats, type YearStats } from "@/lib/stats/yearStats";
 import styles from "./page.module.css";
 
-export const metadata: Metadata = { title: "Bilan" };
+export const metadata: Metadata = { title: "Statistiques" };
 
 export default function BilanPage({ searchParams }: PageProps<"/bilan">) {
   return (
     <>
-      <PageTitle>Bilan</PageTitle>
-      <Suspense fallback={<p className={styles.muted}>Calcul du bilan…</p>}>
+      <PageTitle>Statistiques</PageTitle>
+      <Suspense fallback={<p className={styles.muted}>Calcul…</p>}>
+        <LibrarySummary />
+      </Suspense>
+      <Suspense fallback={null}>
         <Bilan searchParams={searchParams} />
       </Suspense>
     </>
@@ -158,4 +162,27 @@ function Trend({ stats }: { stats: YearStats }) {
       ? `autant qu’en ${stats.year - 1}`
       : `${diff > 0 ? "+" : "−"}${Math.abs(diff)} par rapport à ${stats.year - 1}`;
   return <span className={styles.note}>{text}</span>;
+}
+
+/** Toute la bibliothèque, toutes années confondues : chaque nombre mène à la liste correspondante. */
+async function LibrarySummary() {
+  const books = await getLibraryBooks();
+  const counts = statusCounts(books.filter(inLibrary));
+  const toBuy = books.filter((b) => b.wishes?.kind === "acheter").length;
+  const tiles = [
+    { n: counts.lus, one: "livre lu", many: "livres lus", href: "/?statut=lus" },
+    { n: counts.pile, one: "pas encore lu", many: "pas encore lus", href: "/?statut=pile" },
+    { n: counts.en_cours, one: "en cours", many: "en cours", href: "/?statut=en_cours" },
+    { n: toBuy, one: "à acheter", many: "à acheter", href: "/envies" },
+  ];
+  return (
+    <section className={styles.summary} aria-label="Ma bibliothèque">
+      {tiles.map((t) => (
+        <Link key={t.href} href={t.href} className={styles.summaryTile}>
+          <span className={styles.summaryNumber}>{t.n}</span>
+          <span className={styles.caption}>{t.n > 1 ? t.many : t.one}</span>
+        </Link>
+      ))}
+    </section>
+  );
 }
