@@ -45,10 +45,23 @@
   flex-direction: column;
   width: calc(var(--cover-height) * var(--cover-ratio-default));
   max-width: 100%;
-  padding: 0.75rem 0.5rem 0.625rem 0.875rem;
+  padding: 0.8125rem 0.5rem 0.6875rem 0.875rem; /* gauche/droite : alignées sur COVER_LAYOUT (titleFit.ts) */
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-cover); /* titre et auteur : largeurs mesurées sur EB Garamond */
+  text-align: center;
+}
+
+/* Cadre double, comme une édition reliée */
+.generated::before {
+  content: "";
+  position: absolute;
+  inset: 3px 3px 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--ink) 55%, transparent);
+  outline: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
+  outline-offset: -3.5px;
+  border-radius: 1px;
+  pointer-events: none;
 }
 
 .title {
@@ -84,15 +97,42 @@
 }
 
 
+/* Cartouche ovale qui encadre la gravure */
 .motif {
   flex: 1;
   display: flex;
   align-items: center;
+  justify-content: center;
   min-height: 0;
-  padding: 0.25rem 0;
+  margin: 0.3125rem 0;
+  border-radius: 50% / 42%;
+  background: color-mix(in srgb, var(--motif-2) 22%, var(--bg));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--motif) 60%, transparent);
 }
 
 .motif svg {
+  width: 82%;
+  max-height: 78%;
+}
+
+/* Thème Moderne : à plat, sans cadre ni cartouche */
+:global([data-theme="moderne"]) .generated {
+  text-align: left;
+}
+
+:global([data-theme="moderne"]) .generated::before {
+  display: none;
+}
+
+:global([data-theme="moderne"]) .motif {
+  margin: 0;
+  padding: 0.25rem 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+:global([data-theme="moderne"]) .motif svg {
   width: 100%;
   max-height: 100%;
 }
