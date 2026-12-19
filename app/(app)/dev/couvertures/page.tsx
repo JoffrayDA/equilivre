@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { PageTitle } from "@/components/layout/PageTitle";
 import { Shelf } from "@/components/covers/Shelf";
 import type { CoverBook } from "@/components/covers/BookCover";
+import { COVER_MOTIFS, MOTIFS } from "@/lib/covers/motifs";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = { title: "Démo couvertures" };
@@ -52,10 +53,14 @@ const MELANGE: DemoBook[] = [
   { id: "m5", title: "Un", author: "Sacha Dumas", coverUrl: fakeImage(90, 300, "#50502e", "étroit") },
 ];
 
+/** Toutes les gravures du catalogue, chacune forcée sur une couverture à son nom. */
+const GRAVURES: DemoBook[] = COVER_MOTIFS.map((m) => ({ id: `g-${m}`, title: MOTIFS[m].label, author: m, motif: m }));
+
 const SECTIONS = [
   { title: "Images de formats variés", books: IMAGES },
   { title: "Couvertures dessinées, titres courts et longs", books: DESSINEES },
   { title: "Mélange, coups de cœur et images en échec", books: MELANGE },
+  { title: `Les ${COVER_MOTIFS.length} gravures`, books: GRAVURES },
 ];
 
 export default function DemoCouverturesPage() {
