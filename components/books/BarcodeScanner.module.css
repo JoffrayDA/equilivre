@@ -1,0 +1,69 @@
+.trigger {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+/* Caméra en plein écran, au-dessus de tout (barre de navigation comprise) */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-4);
+  padding: var(--space-5) var(--space-4) calc(var(--space-6) + env(safe-area-inset-bottom));
+  background: #000;
+  color: #fff;
+}
+
+.video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Cadre de visée : rectangle allongé comme un code-barres, le reste assombri */
+.frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(80vw, 22rem);
+  aspect-ratio: 2 / 1;
+  transform: translate(-50%, -50%);
+  border: 2px solid rgb(255 255 255 / 0.9);
+  border-radius: 12px;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
+
+.message {
+  position: relative;
+  max-width: 22rem;
+  text-align: center;
+  font-size: var(--text-base);
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.8);
+}
+
+.close {
+  position: relative;
+  min-height: 3rem;
+  padding: 0 var(--space-6);
+  border: none;
+  border-radius: var(--radius-full);
+  background: #fff;
+  color: #000;
+  font-size: var(--text-base);
+  cursor: pointer;
+}

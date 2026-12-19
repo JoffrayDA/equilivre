@@ -2,6 +2,7 @@
 
 import Form from "next/form";
 import { useSearchParams } from "next/navigation";
+import { BarcodeScanner } from "./BarcodeScanner";
 import styles from "./SearchForm.module.css";
 
 /** Champ de recherche ; la recherche s'affiche dans l'URL (?q=…), le retour arrière fonctionne. */
@@ -27,6 +28,7 @@ export function SearchFormView({ action, defaultValue }: { action: string; defau
         autoFocus={!defaultValue}
         className={styles.input}
       />
+      <BarcodeScanner action={action} />
       <button type="submit" className={styles.button}>
         Chercher
       </button>
