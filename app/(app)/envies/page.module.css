@@ -15,20 +15,8 @@
   color: var(--color-text-muted);
 }
 
-.section + .section {
-  margin-top: var(--space-6);
-}
-
-.heading {
+.summary {
   margin-bottom: var(--space-2);
-  font-family: var(--font-display);
-  font-size: var(--text-year);
-  font-weight: var(--font-weight-title);
-}
-
-.count {
-  font-size: var(--text-base);
-  font-weight: 400;
   font-style: italic;
   color: var(--color-text-muted);
 }
@@ -59,6 +47,7 @@
 }
 
 .title {
+  display: block;
   font-size: var(--text-lg);
   font-weight: 500;
   line-height: 1.2;
@@ -103,7 +92,9 @@
   cursor: pointer;
 }
 
-.read {
+/* « Acheté » : le geste principal en librairie */
+.bought {
+  min-width: 7rem;
   background: var(--color-accent);
   color: var(--color-accent-contrast);
 }

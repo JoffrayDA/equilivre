@@ -6,12 +6,12 @@ import { PageTitle } from "@/components/layout/PageTitle";
 import { EMPTY_BOOK_FORM } from "@/lib/books/form";
 import { valuesFromQuery } from "@/lib/books/prefill";
 
-export const metadata: Metadata = { title: "Ajouter une envie" };
+export const metadata: Metadata = { title: "Ajouter à la liste d’achat" };
 
 export default function AjouterEnviePage({ searchParams }: PageProps<"/envies/ajouter">) {
   return (
     <>
-      <PageTitle>Ajouter une envie</PageTitle>
+      <PageTitle>Ajouter à la liste d’achat</PageTitle>
       <Suspense
         fallback={
           <BookForm mode="wish" initial={EMPTY_BOOK_FORM} cancelHref="/envies" drawnCover={<GeneratedCover title="" />} />

@@ -5,93 +5,74 @@ import { DeleteWishButton } from "@/components/books/DeleteBookButton";
 import { BookCover } from "@/components/covers/BookCover";
 import { GeneratedCover } from "@/components/covers/GeneratedCover";
 import { PageTitle } from "@/components/layout/PageTitle";
-import { commencerLecture, envieAchetee } from "@/lib/books/actions";
+import { envieAchetee } from "@/lib/books/actions";
 import { getWishes } from "@/lib/books/queries";
 import styles from "./page.module.css";
 
-export const metadata: Metadata = { title: "Mes envies" };
+export const metadata: Metadata = { title: "À acheter" };
 
-const SECTIONS = [
-  { kind: "acheter", title: "À acheter" },
-  { kind: "pile", title: "Pas encore lus" },
-] as const;
-
-export default function EnviesPage() {
+export default function AAcheterPage() {
   return (
     <>
-      <PageTitle>Mes envies</PageTitle>
+      <PageTitle>À acheter</PageTitle>
       <Link href="/envies/chercher" className={styles.add}>
-        Ajouter une envie
+        Ajouter un livre à la liste
       </Link>
       <Suspense fallback={<p className={styles.muted}>Chargement…</p>}>
-        <Wishes />
+        <ShoppingList />
       </Suspense>
     </>
   );
 }
 
-async function Wishes() {
-  const wishes = await getWishes();
-  if (wishes.length === 0) {
-    return <p className={styles.muted}>Aucune envie pour l’instant. Notez ici les livres qui vous font de l’œil.</p>;
+/** La liste de la librairie : livres conseillés ou repérés, pas encore achetés. */
+async function ShoppingList() {
+  const items = (await getWishes()).filter((w) => w.kind === "acheter");
+  if (items.length === 0) {
+    return (
+      <p className={styles.muted}>
+        Rien à acheter pour l’instant. Notez ici les livres qu’on vous conseille ou que vous repérez : en librairie,
+        vous n’aurez qu’à cocher « Acheté ».
+      </p>
+    );
   }
 
-  return SECTIONS.map(({ kind, title }) => {
-    const items = wishes.filter((w) => w.kind === kind);
-    if (items.length === 0) return null;
-    return (
-      <section key={kind} className={styles.section} aria-labelledby={`envies-${kind}`}>
-        <h2 id={`envies-${kind}`} className={styles.heading}>
-          {title} <span className={styles.count}>{items.length}</span>
-        </h2>
-        <ul className={styles.list}>
-          {items.map(({ id, note, book }) => (
-            <li key={id} className={styles.item}>
-              <span className={styles.cover}>
-                <BookCover
-                  book={{ title: book.title, author: book.author, coverUrl: book.cover_url }}
-                  fallback={
-                    <GeneratedCover
-                      title={book.title}
-                      author={book.author}
-                      genre={book.genre}
-                      motif={book.cover_motif}
-                    />
-                  }
-                />
-              </span>
-              <div className={styles.body}>
-                <p className={styles.title}>{book.title}</p>
-                {book.author ? <p className={styles.author}>{book.author}</p> : null}
-                {note ? <p className={styles.note}>{note}</p> : null}
-                <div className={styles.actions}>
-                  <Link href={`/envies/${id}/lu`} className={styles.read}>
-                    Je l’ai lu
-                  </Link>
-                  {kind === "pile" ? (
-                    <form action={commencerLecture}>
-                      <input type="hidden" name="bookId" value={book.id} />
-                      <input type="hidden" name="wishId" value={id} />
-                      <button type="submit" className={styles.bought}>
-                        Je commence
-                      </button>
-                    </form>
-                  ) : null}
-                  {kind === "acheter" ? (
-                    <form action={envieAchetee}>
-                      <input type="hidden" name="wishId" value={id} />
-                      <button type="submit" className={styles.bought}>
-                        Acheté
-                      </button>
-                    </form>
-                  ) : null}
-                  <DeleteWishButton wishId={id} bookId={book.id} title={book.title} />
-                </div>
+  return (
+    <>
+      <p className={styles.summary}>{items.length > 1 ? `${items.length} livres` : "Un livre"} à trouver</p>
+      <ul className={styles.list}>
+        {items.map(({ id, note, book }) => (
+          <li key={id} className={styles.item}>
+            <Link href={`/livre/${book.id}`} className={styles.cover} tabIndex={-1} aria-hidden="true">
+              <BookCover
+                book={{ title: book.title, author: book.author, coverUrl: book.cover_url }}
+                fallback={
+                  <GeneratedCover title={book.title} author={book.author} genre={book.genre} motif={book.cover_motif} />
+                }
+              />
+            </Link>
+            <div className={styles.body}>
+              <Link href={`/livre/${book.id}`} className={styles.title}>
+                {book.title}
+              </Link>
+              {book.author ? <p className={styles.author}>{book.author}</p> : null}
+              {note ? <p className={styles.note}>{note}</p> : null}
+              <div className={styles.actions}>
+                <form action={envieAchetee}>
+                  <input type="hidden" name="wishId" value={id} />
+                  <button type="submit" className={styles.bought}>
+                    Acheté
+                  </button>
+                </form>
+                <Link href={`/envies/${id}/lu`} className={styles.read}>
+                  Je l’ai lu
+                </Link>
+                <DeleteWishButton wishId={id} bookId={book.id} title={book.title} />
               </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-    );
-  });
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
 }

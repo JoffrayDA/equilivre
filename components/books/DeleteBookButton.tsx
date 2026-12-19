@@ -29,14 +29,14 @@ export function DeleteReadingButton({ bookId, readingId }: { bookId: string; rea
   );
 }
 
-/** Retrait d'une envie. */
+/** Retrait d'un livre de la liste d'achat. */
 export function DeleteWishButton({ wishId, bookId, title }: { wishId: string; bookId: string; title: string }) {
   return (
     <ConfirmDelete
       action={supprimerEnvie}
       fields={{ wishId, bookId }}
       askLabel="Retirer"
-      question={`Retirer « ${title} » de vos envies ?`}
+      question={`Retirer « ${title} » de votre liste ?`}
       small
     />
   );
