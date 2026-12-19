@@ -242,3 +242,17 @@
 :global([data-theme="moderne"]) .shelves {
   gap: var(--shelf-gap);
 }
+
+/* ---------- Réglage « Gravures partout » ---------- */
+
+.drawnInstead {
+  display: none;
+}
+
+:global([data-covers="gravures"]) .image {
+  display: none;
+}
+
+:global([data-covers="gravures"]) .drawnInstead {
+  display: contents;
+}

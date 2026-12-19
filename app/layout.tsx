@@ -46,8 +46,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    // Le thème est posé par le script avant l'affichage : l'attribut peut différer du rendu serveur.
-    <html lang="fr" data-theme="creme" className={`${garamond.variable} ${manrope.variable}`} suppressHydrationWarning>
+    // Thème et couvertures sont posés par le script avant l'affichage : les attributs peuvent différer du rendu serveur.
+    <html
+      lang="fr"
+      data-theme="creme"
+      data-covers="images"
+      className={`${garamond.variable} ${manrope.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>

@@ -37,21 +37,25 @@ export function BookCover({ book, fallback }: { book: CoverBook; fallback: React
   return (
     <div className={styles.frame}>
       {showImage ? (
-        <div className={`${styles.cover} ${styles.image}`}>
-          {/* <img> plutôt que next/image : couvertures externes aux dimensions inconnues. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            ref={imgRef}
-            src={book.coverUrl!}
-            alt={`Couverture de ${book.title}`}
-            loading="lazy"
-            decoding="async"
-            onError={() => setFailed(true)}
-            onLoad={(e) => {
-              if (e.currentTarget.naturalWidth < MIN_REAL_WIDTH) setFailed(true);
-            }}
-          />
-        </div>
+        <>
+          <div className={`${styles.cover} ${styles.image}`}>
+            {/* <img> plutôt que next/image : couvertures externes aux dimensions inconnues. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              ref={imgRef}
+              src={book.coverUrl!}
+              alt={`Couverture de ${book.title}`}
+              loading="lazy"
+              decoding="async"
+              onError={() => setFailed(true)}
+              onLoad={(e) => {
+                if (e.currentTarget.naturalWidth < MIN_REAL_WIDTH) setFailed(true);
+              }}
+            />
+          </div>
+          {/* Réglage « Gravures partout » : la gravure remplace l'image (choix fait en CSS, sans attendre). */}
+          <div className={styles.drawnInstead}>{fallback}</div>
+        </>
       ) : (
         fallback
       )}

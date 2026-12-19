@@ -2,13 +2,23 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { applyTheme, THEME_STORAGE_KEY, THEMES, type Theme } from "@/lib/theme";
+import {
+  applyCoverMode,
+  applyTheme,
+  COVER_MODES,
+  COVERS_STORAGE_KEY,
+  THEME_STORAGE_KEY,
+  THEMES,
+  type CoverMode,
+  type Theme,
+} from "@/lib/theme";
 import styles from "./SettingsMenu.module.css";
 
 /** Réglages : choix du thème (mémorisé sur cet appareil), mes données, et déconnexion (passée en enfant). */
 export function SettingsMenu({ children }: { children: React.ReactNode }) {
   // Lu à l'ouverture seulement : le thème est posé par un script avant l'affichage.
   const [theme, setTheme] = useState<Theme | null>(null);
+  const [covers, setCovers] = useState<CoverMode | null>(null);
 
   // Couleur de la barre du téléphone : certaines balises arrivent après le script de thème.
   useEffect(() => {
@@ -23,11 +33,22 @@ export function SettingsMenu({ children }: { children: React.ReactNode }) {
     } catch {}
   };
 
+  const chooseCovers = (value: CoverMode) => {
+    setCovers(value);
+    applyCoverMode(value);
+    try {
+      localStorage.setItem(COVERS_STORAGE_KEY, value);
+    } catch {}
+  };
+
   return (
     <details
       className={styles.menu}
       onToggle={(e) => {
-        if (e.currentTarget.open) setTheme(document.documentElement.dataset.theme === "moderne" ? "moderne" : "creme");
+        if (e.currentTarget.open) {
+          setTheme(document.documentElement.dataset.theme === "moderne" ? "moderne" : "creme");
+          setCovers(document.documentElement.dataset.covers === "gravures" ? "gravures" : "images");
+        }
       }}
     >
       <summary className={styles.button} aria-label="Réglages">
@@ -54,6 +75,21 @@ export function SettingsMenu({ children }: { children: React.ReactNode }) {
                 onChange={() => choose(t.value)}
               />
               <span>{t.label}</span>
+            </label>
+          ))}
+        </fieldset>
+        <fieldset className={styles.themes}>
+          <legend className={styles.legend}>Couvertures</legend>
+          {COVER_MODES.map((m) => (
+            <label key={m.value} className={styles.option}>
+              <input
+                type="radio"
+                name="covers"
+                value={m.value}
+                checked={covers === m.value}
+                onChange={() => chooseCovers(m.value)}
+              />
+              <span>{m.label}</span>
             </label>
           ))}
         </fieldset>
