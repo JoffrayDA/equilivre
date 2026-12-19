@@ -1,4 +1,5 @@
 import type { BookFormat, BookSource, Database, Genre, WishKind } from "@/lib/supabase/database.types";
+import { isCoverMotif } from "@/lib/covers/motifs";
 import { normalizeIsbn } from "./isbn";
 import { openLibraryIsbnCover } from "./search";
 import { FORMATS, GENRES } from "./labels";
@@ -24,6 +25,8 @@ export type BookFormValues = {
   coverCandidate: string;
   /** Couverture retenue : dessinée par défaut. */
   coverChoice: CoverChoice;
+  /** Gravure de la couverture dessinée ; vide = choisie automatiquement. */
+  coverMotif: string;
   readingStatus: ReadingStatus;
   format: string;
   dateMode: DateMode;
@@ -53,6 +56,7 @@ export type ParsedBook = {
     series: string | null;
     series_index: number | null;
     cover_url: string | null;
+    cover_motif: string | null;
     isbn: string | null;
     source: BookSource;
     source_id: string | null;
@@ -76,6 +80,7 @@ export const EMPTY_BOOK_FORM: BookFormValues = {
   seriesIndex: "",
   coverCandidate: "",
   coverChoice: "dessinee",
+  coverMotif: "",
   readingStatus: "lu",
   format: "",
   dateMode: "complete",
@@ -107,6 +112,7 @@ export function valuesFromFormData(fd: FormData): BookFormValues {
     seriesIndex: text("seriesIndex"),
     coverCandidate: text("coverCandidate"),
     coverChoice: text("coverChoice") === "image" ? "image" : "dessinee",
+    coverMotif: text("coverMotif"),
     readingStatus: text("readingStatus") === "en_cours" ? "en_cours" : "lu",
     format: text("format"),
     dateMode: mode === "annee" || mode === "inconnue" ? mode : "complete",
@@ -140,6 +146,7 @@ export function valuesFromRecord(book: BookRow, reading: ReadingRow | null): Boo
     // Image enregistrée, sinon celle d'Open Library pour cet ISBN (proposée si elle existe).
     coverCandidate: book.cover_url ?? openLibraryIsbnCover(book.isbn) ?? "",
     coverChoice: book.cover_url ? "image" : "dessinee",
+    coverMotif: book.cover_motif ?? "",
     readingStatus: "lu",
     format: reading?.format ?? "",
     dateMode,
@@ -239,6 +246,8 @@ export function parseBookPart(values: BookFormValues): Parsed<ParsedBook["book"]
       series,
       series_index: series ? seriesIndex : null,
       cover_url: coverUrl,
+      // Gravure inconnue (catalogue modifié depuis) : retour au choix automatique.
+      cover_motif: isCoverMotif(values.coverMotif) ? values.coverMotif : null,
       isbn: normalizeIsbn(values.isbn),
       source,
       source_id: sourceId,

@@ -46,7 +46,15 @@ function Cover({ book }: { book: ShelfBook }) {
   return (
     <BookCover
       book={book}
-      fallback={<GeneratedCover title={book.title} author={book.author} withBookmark={book.favorite} />}
+      fallback={
+        <GeneratedCover
+          title={book.title}
+          author={book.author}
+          withBookmark={book.favorite}
+          genre={book.genre}
+          motif={book.motif}
+        />
+      }
     />
   );
 }

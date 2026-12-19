@@ -24,7 +24,14 @@ export function CurrentReads({ reads }: { reads: readonly CurrentRead[] }) {
                 <span className={styles.cover}>
                   <BookCover
                     book={{ title: book.title, author: book.author, coverUrl: book.cover_url }}
-                    fallback={<GeneratedCover title={book.title} author={book.author} />}
+                    fallback={
+                      <GeneratedCover
+                        title={book.title}
+                        author={book.author}
+                        genre={book.genre}
+                        motif={book.cover_motif}
+                      />
+                    }
                   />
                 </span>
                 <span className={styles.body}>

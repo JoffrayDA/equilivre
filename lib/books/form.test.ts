@@ -23,7 +23,7 @@ describe("parseBookForm", () => {
     expect(result).toEqual({
       ok: true,
       data: {
-        book: { title: "Ravage", author: null, genre: null, pages: null, series: null, series_index: null, cover_url: null, isbn: null, source: "manual", source_id: null },
+        book: { title: "Ravage", author: null, genre: null, pages: null, series: null, series_index: null, cover_url: null, cover_motif: null, isbn: null, source: "manual", source_id: null },
         reading: { format: null, finished_on: null, finished_year: null, rating: null, favorite: false, comment: null },
       },
     });
@@ -86,7 +86,7 @@ describe("parseBookForm", () => {
       ok: true,
       data: {
         book: {
-          title: "Anna Karénine", author: "Léon Tolstoï", genre: "classique", pages: 864, series: null, series_index: null, cover_url: "https://covers.example/a.jpg",
+          title: "Anna Karénine", author: "Léon Tolstoï", genre: "classique", pages: 864, series: null, series_index: null, cover_url: "https://covers.example/a.jpg", cover_motif: null,
           isbn: null, source: "manual", source_id: null,
         },
         reading: { format: "papier", finished_on: "2026-01-10", finished_year: 2026, rating: 5, favorite: true, comment: "Magnifique" },

@@ -94,6 +94,7 @@ export function BookForm({ mode, initial, bookId, readingId, wishId, cancelHref,
       {hasBook ? (
         <CoverPicker
           candidate={state.values.coverCandidate}
+          motif={state.values.coverMotif}
           defaultChoice={state.values.coverChoice}
           drawn={drawnCover}
           error={state.errors.coverChoice}

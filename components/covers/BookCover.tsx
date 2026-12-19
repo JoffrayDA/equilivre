@@ -9,6 +9,9 @@ export type CoverBook = {
   author?: string | null;
   coverUrl?: string | null;
   favorite?: boolean;
+  genre?: string | null;
+  /** Gravure choisie à la main (couverture dessinée). */
+  motif?: string | null;
 };
 
 /** En dessous, l'image est un pixel de remplacement (ex. Open Library sans couverture). */

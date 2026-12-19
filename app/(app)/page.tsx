@@ -57,6 +57,8 @@ async function Years() {
                 author: r.book.author,
                 coverUrl: r.book.cover_url,
                 favorite: r.favorite,
+                genre: r.book.genre,
+                motif: r.book.cover_motif,
               }))}
             />
           </section>

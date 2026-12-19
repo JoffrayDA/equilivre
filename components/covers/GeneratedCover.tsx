@@ -10,9 +10,13 @@ type Props = {
   author?: string | null;
   /** Laisse de la place en haut à droite pour le marque-page. */
   withBookmark?: boolean;
+  /** Genre du livre : oriente le choix de la gravure. */
+  genre?: string | null;
+  /** Gravure choisie à la main. */
+  motif?: string | null;
 };
 
-export function GeneratedCover({ title, author, withBookmark }: Props) {
+export function GeneratedCover({ title, author, withBookmark, genre, motif }: Props) {
   const palette = coverPalette(title);
   const fitted = fitTitle(title, withBookmark);
   const shortAuthor = authorShort(author);
@@ -35,7 +39,7 @@ export function GeneratedCover({ title, author, withBookmark }: Props) {
         {fitted.text}
       </p>
       <div className={styles.motif}>
-        <CoverMotif name={coverMotif(title)} />
+        <CoverMotif name={coverMotif(title, genre, motif)} />
       </div>
       {fittedAuthor ? (
         <p

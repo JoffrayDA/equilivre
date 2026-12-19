@@ -6,7 +6,15 @@ export type BilanReading = {
   finished_year: number | null;
   rating: number | null;
   favorite: boolean;
-  book: { id: string; title: string; author: string | null; genre: string | null; pages: number | null; cover_url: string | null };
+  book: {
+    id: string;
+    title: string;
+    author: string | null;
+    genre: string | null;
+    pages: number | null;
+    cover_url: string | null;
+    cover_motif?: string | null;
+  };
 };
 
 export type YearStats = {

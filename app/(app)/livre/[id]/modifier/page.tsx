@@ -32,7 +32,9 @@ async function EditForm({ params }: { params: PageProps<"/livre/[id]/modifier">[
       initial={valuesFromRecord(book, null)}
       bookId={book.id}
       cancelHref={`/livre/${book.id}`}
-      drawnCover={<GeneratedCover title={book.title} author={book.author} />}
+      drawnCover={
+        <GeneratedCover title={book.title} author={book.author} genre={book.genre} motif={book.cover_motif} />
+      }
     />
   );
 }

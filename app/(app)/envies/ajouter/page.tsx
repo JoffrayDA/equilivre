@@ -31,7 +31,7 @@ async function PrefilledForm({ searchParams }: { searchParams: PageProps<"/envie
       mode="wish"
       initial={initial}
       cancelHref="/envies"
-      drawnCover={<GeneratedCover title={initial.title} author={initial.author} />}
+      drawnCover={<GeneratedCover title={initial.title} author={initial.author} genre={initial.genre} />}
     />
   );
 }

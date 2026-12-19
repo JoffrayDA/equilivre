@@ -1,0 +1,54 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.label {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.row select {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+}
+
+/* Aperçu dans les couleurs de l'application */
+.preview {
+  --bg: var(--color-accent);
+  --motif: var(--color-accent-contrast);
+  --motif-2: color-mix(in srgb, var(--color-accent-contrast) 55%, var(--color-accent));
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 4.5rem;
+  height: 2.75rem;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+.preview svg {
+  width: 100%;
+  height: 100%;
+}
+
+.auto {
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--motif);
+}

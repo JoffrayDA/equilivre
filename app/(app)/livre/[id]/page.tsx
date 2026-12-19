@@ -40,7 +40,15 @@ async function Fiche({ params }: { params: PageProps<"/livre/[id]">["params"] })
       <div className={styles.cover}>
         <BookCover
           book={{ title: book.title, author: book.author, coverUrl: book.cover_url, favorite }}
-          fallback={<GeneratedCover title={book.title} author={book.author} withBookmark={favorite} />}
+          fallback={
+            <GeneratedCover
+              title={book.title}
+              author={book.author}
+              withBookmark={favorite}
+              genre={book.genre}
+              motif={book.cover_motif}
+            />
+          }
         />
       </div>
 

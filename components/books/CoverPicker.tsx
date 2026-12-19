@@ -2,10 +2,13 @@
 
 import { useState } from "react";
 import type { CoverChoice } from "@/lib/books/form";
+import { MotifSelect } from "./MotifSelect";
 import styles from "./CoverPicker.module.css";
 
 type Props = {
   candidate: string;
+  /** Gravure choisie (vide = automatique). */
+  motif: string;
   defaultChoice: CoverChoice;
   /** Couverture dessinée, préparée côté serveur. */
   drawn: React.ReactNode;
@@ -16,7 +19,7 @@ type Props = {
  * Choix entre la couverture dessinée et l'image trouvée, côte à côte.
  * Sans image, ou si elle ne charge pas, seule la dessinée reste (et elle est retenue).
  */
-export function CoverPicker({ candidate, defaultChoice, drawn, error }: Props) {
+export function CoverPicker({ candidate, motif, defaultChoice, drawn, error }: Props) {
   const [choice, setChoice] = useState<CoverChoice>(defaultChoice);
   const [broken, setBroken] = useState(false);
   const hasImage = Boolean(candidate) && !broken;
@@ -70,6 +73,9 @@ export function CoverPicker({ candidate, defaultChoice, drawn, error }: Props) {
       </div>
 
       {!hasImage ? <p className={styles.note}>Elle reprend le titre et l’auteur enregistrés.</p> : null}
+      <div hidden={value !== "dessinee"}>
+        <MotifSelect defaultValue={motif} />
+      </div>
       {error ? <p className={styles.error}>{error}</p> : null}
     </fieldset>
   );

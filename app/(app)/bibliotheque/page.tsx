@@ -63,6 +63,8 @@ async function Library({ searchParams }: { searchParams: PageProps<"/bibliothequ
             title: b.title,
             author: b.author,
             coverUrl: b.cover_url,
+            genre: b.genre,
+            motif: b.cover_motif,
             favorite: b.readings.some((r) => r.favorite),
           }))}
         />

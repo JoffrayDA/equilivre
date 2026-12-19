@@ -28,6 +28,7 @@ export type LibraryBook = {
   author: string | null;
   cover_url: string | null;
   genre: string | null;
+  cover_motif?: string | null;
   series?: string | null;
   series_index?: number | null;
   lent_to?: string | null;

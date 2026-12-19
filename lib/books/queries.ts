@@ -23,7 +23,7 @@ export async function getReadingsWithBooks() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("readings")
-    .select("id, finished_on, finished_year, favorite, created_at, book:books(id, title, author, cover_url)")
+    .select("id, finished_on, finished_year, favorite, created_at, book:books(id, title, author, cover_url, genre, cover_motif)")
     .order("finished_year", { ascending: false, nullsFirst: false })
     .order("finished_on", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false });
@@ -36,7 +36,7 @@ export async function getLibraryBooks() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("books")
-    .select("id, title, author, cover_url, genre, series, series_index, lent_to, readings!inner(finished_on, finished_year, rating, favorite, format, created_at)");
+    .select("id, title, author, cover_url, genre, cover_motif, series, series_index, lent_to, readings!inner(finished_on, finished_year, rating, favorite, format, created_at)");
   if (error) throw new Error(`Lecture de la bibliothèque impossible : ${error.message}`);
   return data;
 }
@@ -46,7 +46,7 @@ export async function getWishes() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("wishes")
-    .select("id, kind, note, created_at, book:books(id, title, author, cover_url, pages)")
+    .select("id, kind, note, created_at, book:books(id, title, author, cover_url, pages, genre, cover_motif)")
     .order("created_at", { ascending: false });
   if (error) throw new Error(`Lecture des envies impossible : ${error.message}`);
   return data;
@@ -70,7 +70,7 @@ export async function getBilanReadings() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("readings")
-    .select("id, finished_on, finished_year, rating, favorite, book:books(id, title, author, genre, pages, cover_url)");
+    .select("id, finished_on, finished_year, rating, favorite, book:books(id, title, author, genre, pages, cover_url, cover_motif)");
   if (error) throw new Error(`Lecture du bilan impossible : ${error.message}`);
   return data;
 }
@@ -80,7 +80,7 @@ export async function getCurrentReads() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("current_reads")
-    .select("id, started_on, current_page, book:books(id, title, author, cover_url, pages)")
+    .select("id, started_on, current_page, book:books(id, title, author, cover_url, pages, genre, cover_motif)")
     .order("started_on", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw new Error(`Lecture des livres en cours impossible : ${error.message}`);

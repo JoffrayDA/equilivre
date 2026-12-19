@@ -71,7 +71,7 @@ async function Results({ searchParams, formHref }: { searchParams: SearchParams;
             <span className={styles.cover}>
               <BookCover
                 book={{ title: r.title, author: r.author, coverUrl: r.coverUrl }}
-                fallback={<GeneratedCover title={r.title} author={r.author} />}
+                fallback={<GeneratedCover title={r.title} author={r.author} genre={r.genre} />}
               />
             </span>
             <span className={styles.text}>

@@ -120,6 +120,8 @@ async function Bilan({ searchParams }: { searchParams: PageProps<"/bilan">["sear
               title: r.book.title,
               author: r.book.author,
               coverUrl: r.book.cover_url,
+              genre: r.book.genre,
+              motif: r.book.cover_motif,
               favorite: true,
             }))}
           />
