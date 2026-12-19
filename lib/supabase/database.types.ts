@@ -119,7 +119,7 @@ export type Database = {
           {
             foreignKeyName: "wishes_book_id_user_id_fkey";
             columns: ["book_id", "user_id"];
-            isOneToOne: false;
+            isOneToOne: true; // unique (user_id, book_id) : Supabase renvoie un objet ou null, pas une liste
             referencedRelation: "books";
             referencedColumns: ["id", "user_id"];
           },
@@ -133,7 +133,7 @@ export type Database = {
           {
             foreignKeyName: "current_reads_book_id_user_id_fkey";
             columns: ["book_id", "user_id"];
-            isOneToOne: false;
+            isOneToOne: true; // unique (user_id, book_id) : Supabase renvoie un objet ou null, pas une liste
             referencedRelation: "books";
             referencedColumns: ["id", "user_id"];
           },

@@ -27,12 +27,16 @@ export async function GET() {
         favorite: r.favorite,
         comment: r.comment,
       })),
-      ...b.current_reads.map(() => ({ ...base, ...none, status: "en_cours" as const })),
-      ...b.wishes.map((w) => ({
-        ...base,
-        ...none,
-        status: w.kind === "acheter" ? ("envie_acheter" as const) : ("envie_lire" as const),
-      })),
+      ...(b.current_reads ? [{ ...base, ...none, status: "en_cours" as const }] : []),
+      ...(b.wishes
+        ? [
+            {
+              ...base,
+              ...none,
+              status: b.wishes.kind === "acheter" ? ("envie_acheter" as const) : ("envie_lire" as const),
+            },
+          ]
+        : []),
     ];
   });
 

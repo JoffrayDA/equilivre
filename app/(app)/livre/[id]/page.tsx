@@ -97,7 +97,7 @@ async function Fiche({ params }: { params: PageProps<"/livre/[id]">["params"] })
         </nav>
       ) : null}
 
-      <CurrentReadPanel bookId={book.id} pages={book.pages} current={book.current_reads[0] ?? null} />
+      <CurrentReadPanel bookId={book.id} pages={book.pages} current={book.current_reads} />
 
       {book.readings.length > 0 ? (
         <ul className={styles.readings}>
@@ -129,7 +129,7 @@ async function Fiche({ params }: { params: PageProps<"/livre/[id]">["params"] })
       <LoanPanel bookId={book.id} lentTo={book.lent_to} lentOn={book.lent_on} />
 
       <div className={styles.actions}>
-        {book.readings.length > 0 && book.current_reads.length === 0 ? (
+        {book.readings.length > 0 && !book.current_reads ? (
           <Link href={`/livre/${book.id}/lecture`} className={styles.reread}>
             J’ai relu ce livre
           </Link>
