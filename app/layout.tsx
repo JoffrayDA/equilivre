@@ -23,7 +23,15 @@ export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: APP_TAGLINE,
   applicationName: APP_NAME,
-  icons: { icon: "/favicon.ico", apple: "/icons/apple-touch-icon.png" },
+  // Noms versionnés (v2) : le téléphone ne garde pas une ancienne icône en cache.
+  icons: {
+    icon: [
+      { url: "/icons/equilivre-v2-favicon.ico", sizes: "any" },
+      { url: "/icons/equilivre-v2-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/equilivre-v2-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: [{ url: "/icons/equilivre-v2-apple-180.png", sizes: "180x180", type: "image/png" }],
+  },
   // iPhone : ouverture en plein écran depuis l'écran d'accueil.
   appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };
