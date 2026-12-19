@@ -1,0 +1,75 @@
+.figure {
+  margin: 0;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.baseline {
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.bar {
+  fill: var(--color-accent);
+}
+
+g:hover > .bar {
+  opacity: 0.8;
+}
+
+.value {
+  fill: var(--color-text);
+  font-variant-numeric: lining-nums;
+  font-size: 12px;
+  font-family: var(--font-body);
+}
+
+.axis {
+  fill: var(--color-text-muted);
+  font-size: 11px;
+  font-family: var(--font-body);
+}
+
+.genres {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.genre {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-areas:
+    "label count"
+    "track track";
+  gap: var(--space-1) var(--space-3);
+}
+
+.genreLabel {
+  grid-area: label;
+}
+
+.genreCount {
+  grid-area: count;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--color-text-muted);
+}
+
+.genreTrack {
+  grid-area: track;
+  height: 8px;
+}
+
+.genreBar {
+  display: block;
+  height: 100%;
+  min-width: 8px;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-accent);
+}

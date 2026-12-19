@@ -64,3 +64,13 @@ export async function getWish(id: string) {
   if (error) throw new Error(`Lecture de l’envie impossible : ${error.message}`);
   return data;
 }
+
+/** Lectures avec ce qu'il faut pour le bilan (note, genre, pages). */
+export async function getBilanReadings() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("readings")
+    .select("id, finished_on, finished_year, rating, favorite, book:books(id, title, author, genre, pages, cover_url)");
+  if (error) throw new Error(`Lecture du bilan impossible : ${error.message}`);
+  return data;
+}

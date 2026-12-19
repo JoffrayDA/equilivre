@@ -1,0 +1,112 @@
+.muted {
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.bilan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin-bottom: var(--space-6);
+}
+
+.years {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding-bottom: var(--space-1);
+}
+
+.yearChip {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text-muted);
+}
+
+.yearChip[aria-current="page"] {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+}
+
+.year {
+  margin-bottom: calc(-1 * var(--space-3));
+  font-family: var(--font-display);
+  font-size: var(--text-page-title);
+  font-weight: var(--font-weight-title);
+  line-height: 1;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.big {
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  font-weight: var(--font-weight-title);
+  line-height: 1;
+  font-variant-numeric: lining-nums;
+}
+
+.caption {
+  margin-top: var(--space-1);
+  font-size: var(--text-lg);
+}
+
+.note {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.heading {
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--text-lg);
+  font-weight: 600;
+}
+
+.author strong {
+  font-weight: 600;
+}
+
+.best {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: 1.25rem;
+}
+
+.best a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.stars {
+  margin-left: var(--space-2);
+  color: var(--color-accent);
+  letter-spacing: 0.1em;
+}
