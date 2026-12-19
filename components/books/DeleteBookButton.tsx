@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
-import { supprimerLecture, supprimerLivre } from "@/lib/books/actions";
+import { supprimerEnvie, supprimerLecture, supprimerLivre } from "@/lib/books/actions";
 import styles from "./DeleteBookButton.module.css";
 
 /** Suppression du livre et de toutes ses lectures. */
@@ -29,31 +29,46 @@ export function DeleteReadingButton({ bookId, readingId }: { bookId: string; rea
   );
 }
 
+/** Retrait d'une envie. */
+export function DeleteWishButton({ wishId, bookId, title }: { wishId: string; bookId: string; title: string }) {
+  return (
+    <ConfirmDelete
+      action={supprimerEnvie}
+      fields={{ wishId, bookId }}
+      askLabel="Retirer"
+      question={`Retirer « ${title} » de vos envies ?`}
+      small
+    />
+  );
+}
+
 type ConfirmDeleteProps = {
   action: (fd: FormData) => Promise<void>;
   fields: Record<string, string>;
   askLabel: string;
   question: string;
+  /** Bouton discret, dans une liste. */
+  small?: boolean;
 };
 
 /** Suppression en deux temps : le bouton, puis une confirmation explicite. */
-function ConfirmDelete({ action, fields, askLabel, question }: ConfirmDeleteProps) {
+function ConfirmDelete({ action, fields, askLabel, question, small = false }: ConfirmDeleteProps) {
   const [confirming, setConfirming] = useState(false);
 
   if (!confirming) {
     return (
-      <button type="button" className={styles.ask} onClick={() => setConfirming(true)}>
+      <button type="button" className={small ? styles.askSmall : styles.ask} onClick={() => setConfirming(true)}>
         {askLabel}
       </button>
     );
   }
 
   return (
-    <form action={action} className={styles.confirm} role="alertdialog" aria-labelledby="confirm-delete">
+    <form action={action} className={styles.confirm} role="alertdialog" aria-label={question}>
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <p id="confirm-delete">{question}</p>
+      <p>{question}</p>
       <div className={styles.buttons}>
         <ConfirmButton />
         <button type="button" className={styles.cancel} onClick={() => setConfirming(false)} autoFocus>

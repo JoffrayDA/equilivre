@@ -6,6 +6,7 @@ import {
   parseBookForm,
   parseBookPart,
   parseReadingPart,
+  parseWishPart,
   valuesFromFormData,
   valuesFromRecord,
   type BookFormValues,
@@ -106,6 +107,20 @@ describe("parseBookPart / parseReadingPart", () => {
   it("le livre seul ignore la date de lecture", () => {
     const result = parseBookPart(form({ title: "Ravage", dateMode: "complete", finishedOn: "" }));
     expect(result.ok && result.data.title).toBe("Ravage");
+  });
+});
+
+describe("parseWishPart", () => {
+  it("à lire par défaut, note facultative", () => {
+    expect(parseWishPart(form({}))).toEqual({ ok: true, data: { kind: "lire", note: null } });
+    expect(parseWishPart(form({ wishKind: "acheter", wishNote: " Offert par Léa " }))).toEqual({
+      ok: true,
+      data: { kind: "acheter", note: "Offert par Léa" },
+    });
+  });
+
+  it("refuse une note trop longue", () => {
+    expect(parseWishPart(form({ wishNote: "a".repeat(2001) })).ok).toBe(false);
   });
 });
 

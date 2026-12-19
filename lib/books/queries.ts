@@ -40,3 +40,27 @@ export async function getLibraryBooks() {
   if (error) throw new Error(`Lecture de la bibliothèque impossible : ${error.message}`);
   return data;
 }
+
+/** Mes envies avec leur livre, la plus récente d'abord. */
+export async function getWishes() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("wishes")
+    .select("id, kind, note, created_at, book:books(id, title, author, cover_url, pages)")
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`Lecture des envies impossible : ${error.message}`);
+  return data;
+}
+
+/** Une envie et son livre, ou null. La RLS filtre. */
+export async function getWish(id: string) {
+  if (!UUID.test(id)) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("wishes")
+    .select("id, kind, book:books(id, title, author)")
+    .eq("id", id)
+    .maybeSingle();
+  if (error) throw new Error(`Lecture de l’envie impossible : ${error.message}`);
+  return data;
+}

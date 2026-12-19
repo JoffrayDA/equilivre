@@ -1,4 +1,4 @@
-import type { BookFormat, BookSource, Database, Genre } from "@/lib/supabase/database.types";
+import type { BookFormat, BookSource, Database, Genre, WishKind } from "@/lib/supabase/database.types";
 import { normalizeIsbn } from "./isbn";
 import { openLibraryIsbnCover } from "./search";
 import { FORMATS, GENRES } from "./labels";
@@ -30,6 +30,9 @@ export type BookFormValues = {
   isbn: string;
   source: string;
   sourceId: string;
+  /** Envies : à lire ou à acheter, et une note libre. */
+  wishKind: WishKind;
+  wishNote: string;
 };
 
 export type BookFormField = keyof BookFormValues;
@@ -73,6 +76,8 @@ export const EMPTY_BOOK_FORM: BookFormValues = {
   isbn: "",
   source: "manual",
   sourceId: "",
+  wishKind: "lire",
+  wishNote: "",
 };
 
 const SOURCES: readonly BookSource[] = ["openlibrary", "google", "manual"];
@@ -99,6 +104,8 @@ export function valuesFromFormData(fd: FormData): BookFormValues {
     isbn: text("isbn"),
     source: text("source"),
     sourceId: text("sourceId"),
+    wishKind: text("wishKind") === "acheter" ? "acheter" : "lire",
+    wishNote: text("wishNote"),
   };
 }
 
@@ -127,6 +134,8 @@ export function valuesFromRecord(book: BookRow, reading: ReadingRow | null): Boo
     isbn: book.isbn ?? "",
     source: book.source ?? "manual",
     sourceId: book.source_id ?? "",
+    wishKind: "lire",
+    wishNote: "",
   };
 }
 
@@ -264,4 +273,13 @@ export function parseReadingPart(values: BookFormValues, currentYear: number): P
       comment,
     },
   };
+}
+
+/** Partie « envie » : à lire ou à acheter, note facultative. */
+export function parseWishPart(values: BookFormValues): Parsed<{ kind: WishKind; note: string | null }> {
+  const note = orNull(values.wishNote);
+  if (note && note.length > 2000) {
+    return { ok: false, errors: { wishNote: "La note est trop longue (2 000 caractères au plus)." } };
+  }
+  return { ok: true, data: { kind: values.wishKind === "acheter" ? "acheter" : "lire", note } };
 }

@@ -2,14 +2,24 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { creerLivre, enregistrerLecture, modifierLivre, type BookFormState } from "@/lib/books/actions";
+import {
+  creerEnvie,
+  creerLivre,
+  enregistrerLecture,
+  marquerLu,
+  modifierLivre,
+  type BookFormState,
+} from "@/lib/books/actions";
 import type { BookFormField, BookFormValues, DateMode } from "@/lib/books/form";
 import { FORMATS, GENRES } from "@/lib/books/labels";
 import { CoverPicker } from "./CoverPicker";
 import styles from "./BookForm.module.css";
 
-/** create = livre + première lecture ; book = livre seul ; reading = une lecture seule. */
-type Mode = "create" | "book" | "reading";
+/**
+ * create = livre + première lecture ; book = livre seul ; reading = une lecture seule ;
+ * wish = livre + envie ; wishRead = « Je l'ai lu » (l'envie devient une lecture).
+ */
+type Mode = "create" | "book" | "reading" | "wish" | "wishRead";
 
 type Props = {
   mode: Mode;
@@ -17,12 +27,25 @@ type Props = {
   bookId?: string;
   /** Mode reading : lecture modifiée ; absent = nouvelle lecture. */
   readingId?: string;
+  /** Mode wishRead : l'envie lue. */
+  wishId?: string;
   cancelHref: string;
   /** Couverture dessinée (rendue côté serveur) pour le choix de couverture. */
   drawnCover?: React.ReactNode;
 };
 
-const ACTIONS = { create: creerLivre, book: modifierLivre, reading: enregistrerLecture };
+const ACTIONS = {
+  create: creerLivre,
+  book: modifierLivre,
+  reading: enregistrerLecture,
+  wish: creerEnvie,
+  wishRead: marquerLu,
+};
+
+const WISH_KINDS = [
+  { value: "lire", label: "À lire" },
+  { value: "acheter", label: "À acheter" },
+] as const;
 
 const DATE_MODES: ReadonlyArray<{ value: DateMode; label: string }> = [
   { value: "complete", label: "Date" },
@@ -30,7 +53,7 @@ const DATE_MODES: ReadonlyArray<{ value: DateMode; label: string }> = [
   { value: "inconnue", label: "Inconnue" },
 ];
 
-export function BookForm({ mode, initial, bookId, readingId, cancelHref, drawnCover }: Props) {
+export function BookForm({ mode, initial, bookId, readingId, wishId, cancelHref, drawnCover }: Props) {
   const [state, action, pending] = useActionState<BookFormState, FormData>(ACTIONS[mode], {
     values: initial,
     errors: {},
@@ -38,17 +61,26 @@ export function BookForm({ mode, initial, bookId, readingId, cancelHref, drawnCo
     duplicate: null,
     attempt: 0,
   });
-  const submitLabel =
-    mode === "create" ? "Ajouter le livre" : mode === "reading" && !readingId ? "Ajouter cette lecture" : "Enregistrer";
+  const submitLabel = {
+    create: "Ajouter le livre",
+    book: "Enregistrer",
+    reading: readingId ? "Enregistrer" : "Ajouter cette lecture",
+    wish: "Ajouter à mes envies",
+    wishRead: "Ranger dans ma bibliothèque",
+  }[mode];
+  const hasBook = mode === "create" || mode === "book" || mode === "wish";
+  const hasReading = mode === "create" || mode === "reading" || mode === "wishRead";
 
   // La clé recrée le formulaire après chaque envoi refusé, avec les valeurs saisies.
   return (
     <form key={state.attempt} action={action} className={styles.form} noValidate>
       {bookId ? <input type="hidden" name="bookId" value={bookId} /> : null}
       {readingId ? <input type="hidden" name="readingId" value={readingId} /> : null}
-      {mode !== "reading" ? <BookFields state={state} autoFocus={mode === "create"} /> : null}
-      {mode !== "book" ? <ReadingFields state={state} proposeToday={mode === "create" || !readingId} /> : null}
-      {mode !== "reading" ? (
+      {wishId ? <input type="hidden" name="wishId" value={wishId} /> : null}
+      {hasBook ? <BookFields state={state} autoFocus={mode === "create" || mode === "wish"} /> : null}
+      {hasReading ? <ReadingFields state={state} proposeToday={!readingId} /> : null}
+      {mode === "wish" ? <WishFields state={state} /> : null}
+      {hasBook ? (
         <CoverPicker
           candidate={state.values.coverCandidate}
           defaultChoice={state.values.coverChoice}
@@ -67,11 +99,11 @@ export function BookForm({ mode, initial, bookId, readingId, cancelHref, drawnCo
         <div className={styles.duplicate} role="alert">
           <input type="hidden" name="existingBookId" value={state.duplicate.id} />
           <p>
-            « {state.duplicate.title} »{state.duplicate.author ? ` de ${state.duplicate.author}` : ""} est déjà dans
-            votre bibliothèque. Est-ce une relecture ?
+            « {state.duplicate.title} »{state.duplicate.author ? ` de ${state.duplicate.author}` : ""} est déjà
+            enregistré (bibliothèque ou envies). L’ajouter comme une lecture de ce livre ?
           </p>
           <button type="submit" name="doublon" value="relecture" className={styles.submit} disabled={pending}>
-            Oui, ajouter une relecture
+            Oui, ajouter la lecture
           </button>
           <button type="submit" name="doublon" value="nouveau" className={styles.secondary} disabled={pending}>
             Non, créer un autre livre
@@ -163,6 +195,38 @@ function BookFields({ state, autoFocus = false }: FieldProps & { autoFocus?: boo
           aria-describedby={describedBy("pages")}
         />
         {err("pages")}
+      </label>
+    </>
+  );
+}
+
+/** Une envie : à lire ou à acheter, note libre. */
+function WishFields({ state }: FieldProps) {
+  const v = state.values;
+  const { err } = useFieldHelpers({ state });
+  return (
+    <>
+      <fieldset className={styles.field}>
+        <legend className={styles.label}>Envie</legend>
+        <div className={styles.segmented}>
+          {WISH_KINDS.map((k) => (
+            <label key={k.value}>
+              <input type="radio" name="wishKind" value={k.value} defaultChecked={v.wishKind === k.value} />
+              <span>{k.label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className={styles.field}>
+        <span className={styles.label}>Note</span>
+        <textarea
+          name="wishNote"
+          rows={2}
+          defaultValue={v.wishNote}
+          maxLength={2000}
+          placeholder="Conseillé par…, à offrir…"
+        />
+        {err("wishNote")}
       </label>
     </>
   );

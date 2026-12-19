@@ -5,13 +5,13 @@ import { useSearchParams } from "next/navigation";
 import styles from "./SearchForm.module.css";
 
 /** Champ de recherche ; la recherche s'affiche dans l'URL (?q=…), le retour arrière fonctionne. */
-export function SearchForm() {
-  return <SearchFormView defaultValue={useSearchParams().get("q") ?? ""} />;
+export function SearchForm({ action }: { action: string }) {
+  return <SearchFormView action={action} defaultValue={useSearchParams().get("q") ?? ""} />;
 }
 
-export function SearchFormView({ defaultValue }: { defaultValue: string }) {
+export function SearchFormView({ action, defaultValue }: { action: string; defaultValue: string }) {
   return (
-    <Form action="/ajouter" className={styles.form} role="search">
+    <Form action={action} className={styles.form} role="search">
       <label htmlFor="recherche" className="visually-hidden">
         Titre, auteur ou ISBN
       </label>
