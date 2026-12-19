@@ -8,7 +8,7 @@ import { GenreChart } from "@/components/stats/GenreChart";
 import { GoalTile } from "@/components/stats/GoalTile";
 import { MonthChart } from "@/components/stats/MonthChart";
 import { bookCountLabel } from "@/lib/books/numberWords";
-import { inLibrary, statusCounts } from "@/lib/books/library";
+import { bookState, inLibrary } from "@/lib/books/library";
 import { getBilanReadings, getGoal, getLibraryBooks } from "@/lib/books/queries";
 import { bilanYears, yearStats, type YearStats } from "@/lib/stats/yearStats";
 import styles from "./page.module.css";
@@ -167,18 +167,20 @@ function Trend({ stats }: { stats: YearStats }) {
 /** Toute la bibliothèque, toutes années confondues : chaque nombre mène à la liste correspondante. */
 async function LibrarySummary() {
   const books = await getLibraryBooks();
-  const counts = statusCounts(books.filter(inLibrary));
+  const mine = books.filter(inLibrary);
+  const count = (state: string) => mine.filter((b) => bookState(b) === state).length;
+  const counts = { lus: mine.filter((b) => b.readings.length > 0).length, pile: count("pile"), en_cours: count("en_cours") };
   const toBuy = books.filter((b) => b.wishes?.kind === "acheter").length;
   const tiles = [
-    { n: counts.lus, one: "livre lu", many: "livres lus", href: "/?statut=lus" },
-    { n: counts.pile, one: "pas encore lu", many: "pas encore lus", href: "/?statut=pile" },
-    { n: counts.en_cours, one: "en cours", many: "en cours", href: "/?statut=en_cours" },
+    { n: counts.lus, one: "livre lu", many: "livres lus", href: "/" },
+    { n: counts.pile, one: "pas encore lu", many: "pas encore lus", href: "/?statut=a_lire" },
+    { n: counts.en_cours, one: "en cours", many: "en cours", href: "/?statut=a_lire" },
     { n: toBuy, one: "à acheter", many: "à acheter", href: "/envies" },
   ];
   return (
     <section className={styles.summary} aria-label="Ma bibliothèque">
       {tiles.map((t) => (
-        <Link key={t.href} href={t.href} className={styles.summaryTile}>
+        <Link key={t.one} href={t.href} className={styles.summaryTile}>
           <span className={styles.summaryNumber}>{t.n}</span>
           <span className={styles.caption}>{t.n > 1 ? t.many : t.one}</span>
         </Link>

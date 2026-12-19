@@ -4,10 +4,10 @@ import { lastName, simplify } from "./search";
 /** Où en est un livre de la bibliothèque. */
 export type BookState = "en_cours" | "lu" | "pile";
 
-/** Onglets de la bibliothèque ; "" = tous. */
-export type LibraryStatus = "" | "lus" | "pile" | "en_cours" | "pretes";
+/** Les deux onglets de la bibliothèque : ce qui est lu, ce qui reste à lire (en cours compris). */
+export type LibraryStatus = "lus" | "a_lire";
 
-export type LibrarySort = "date" | "ajout" | "note" | "auteur" | "titre" | "genre" | "serie";
+export type LibrarySort = "date" | "annee" | "ajout" | "note" | "auteur" | "titre" | "genre" | "serie";
 
 export type LibraryParams = {
   q: string;
@@ -15,6 +15,7 @@ export type LibraryParams = {
   genre: string;
   format: string;
   coeur: boolean;
+  pretes: boolean;
   tri: LibrarySort;
 };
 
@@ -46,15 +47,13 @@ export type LibraryBook = {
 };
 
 export const LIBRARY_STATUSES: ReadonlyArray<{ value: LibraryStatus; label: string }> = [
-  { value: "", label: "Tous" },
   { value: "lus", label: "Lus" },
-  { value: "pile", label: "Pas encore lus" },
-  { value: "en_cours", label: "En cours" },
-  { value: "pretes", label: "Prêtés" },
+  { value: "a_lire", label: "À lire" },
 ];
 
 export const LIBRARY_SORTS: ReadonlyArray<{ value: LibrarySort; label: string }> = [
-  { value: "date", label: "Année de lecture" },
+  { value: "date", label: "Récents d’abord" },
+  { value: "annee", label: "Par année" },
   { value: "ajout", label: "Date d’ajout" },
   { value: "note", label: "Note" },
   { value: "genre", label: "Genre" },
@@ -74,21 +73,22 @@ export function parseLibraryParams(query: Query): LibraryParams {
   const genre = get("genre");
   const format = get("format");
   const tri = get("tri");
-  // Ancien lien « ?pretes=1 » : onglet Prêtés.
-  const statut = get("pretes") === "1" ? "pretes" : get("statut");
+  const statut = get("statut");
   return {
     q: get("q").slice(0, 200),
-    statut: LIBRARY_STATUSES.some((s) => s.value === statut) ? (statut as LibraryStatus) : "",
+    // Anciens liens : « pile » et « en_cours » sont dans À lire, « pretes » devient un filtre.
+    statut: statut === "a_lire" || statut === "pile" || statut === "en_cours" ? "a_lire" : "lus",
     genre: GENRES.some((g) => g.value === genre) ? genre : "",
     format: FORMATS.some((f) => f.value === format) ? format : "",
     coeur: get("coeur") === "1",
+    pretes: get("pretes") === "1" || statut === "pretes",
     tri: LIBRARY_SORTS.some((s) => s.value === tri) ? (tri as LibrarySort) : "date",
   };
 }
 
 /** Une recherche ou un filtre réduit la liste (l'onglet et le tri n'en sont pas). */
 export function hasFilters(p: LibraryParams): boolean {
-  return Boolean(p.q || p.genre || p.format || p.coeur);
+  return Boolean(p.q || p.genre || p.format || p.coeur || p.pretes);
 }
 
 /** Lien vers la bibliothèque avec ces réglages (valeurs par défaut omises). */
@@ -96,10 +96,11 @@ export function libraryHref(p: LibraryParams, change: Partial<LibraryParams> = {
   const next = { ...p, ...change };
   const query = new URLSearchParams();
   if (next.q) query.set("q", next.q);
-  if (next.statut) query.set("statut", next.statut);
+  if (next.statut !== "lus") query.set("statut", next.statut);
   if (next.genre) query.set("genre", next.genre);
   if (next.format) query.set("format", next.format);
   if (next.coeur) query.set("coeur", "1");
+  if (next.pretes) query.set("pretes", "1");
   if (next.tri !== "date") query.set("tri", next.tri);
   const text = query.toString();
   return text ? `/?${text}` : "/";
@@ -123,23 +124,12 @@ export function isFavorite(book: LibraryBook): boolean {
 }
 
 function matchesStatus(book: LibraryBook, statut: LibraryStatus): boolean {
-  switch (statut) {
-    case "":
-      return true;
-    case "lus":
-      return book.readings.length > 0;
-    case "pile":
-      return bookState(book) === "pile";
-    case "en_cours":
-      return bookState(book) === "en_cours";
-    case "pretes":
-      return Boolean(book.lent_to);
-  }
+  return statut === "lus" ? book.readings.length > 0 : bookState(book) !== "lu";
 }
 
 /** Nombre de livres par onglet (avant recherche et filtres). */
 export function statusCounts(books: readonly LibraryBook[]): Record<LibraryStatus, number> {
-  const counts: Record<LibraryStatus, number> = { "": 0, lus: 0, pile: 0, en_cours: 0, pretes: 0 };
+  const counts: Record<LibraryStatus, number> = { lus: 0, a_lire: 0 };
   for (const book of books) {
     for (const { value } of LIBRARY_STATUSES) if (matchesStatus(book, value)) counts[value]++;
   }
@@ -175,6 +165,7 @@ const byTitle: Compare = (a, b) => collator.compare(a.title, b.title);
 
 const COMPARE: Record<LibrarySort, Compare> = {
   date: byDate,
+  annee: byDate,
   ajout: (a, b) => byAdded(a, b) || byTitle(a, b),
   note: (a, b) => bestRating(b) - bestRating(a) || byDate(a, b),
   auteur: (a, b) => {
@@ -196,7 +187,7 @@ const COMPARE: Record<LibrarySort, Compare> = {
   },
 };
 
-/** Onglet, recherche, filtres (genre, format, coups de cœur), puis tri. */
+/** Onglet, recherche, filtres (genre, format, coups de cœur, prêtés), puis tri. */
 export function filterLibrary(books: readonly LibraryBook[], p: LibraryParams): LibraryBook[] {
   const words = p.q.split(/\s+/).map(simplify).filter(Boolean);
 
@@ -207,6 +198,7 @@ export function filterLibrary(books: readonly LibraryBook[], p: LibraryParams): 
     if (p.genre && book.genre !== p.genre) return false;
     if (p.format && !book.readings.some((r) => r.format === p.format)) return false;
     if (p.coeur && !isFavorite(book)) return false;
+    if (p.pretes && !book.lent_to) return false;
     return true;
   });
 
@@ -227,7 +219,7 @@ export type LibraryGroup = {
  * par genre, ou une seule. Les livres gardent l'ordre du tri.
  */
 export function groupLibrary(sorted: readonly LibraryBook[], tri: LibrarySort): LibraryGroup[] {
-  if (tri === "date") {
+  if (tri === "annee") {
     const groups = new Map<string, LibraryGroup>();
     const add = (key: string, label: string, book: LibraryBook, large = false) => {
       if (!groups.has(key)) groups.set(key, { key, label, large, books: [] });

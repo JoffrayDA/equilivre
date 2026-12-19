@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { LogoutButton } from "@/components/auth/LogoutButton";
-import { APP_NAME } from "@/lib/app";
 import { Logo } from "./Logo";
 import { SettingsMenu } from "./SettingsMenu";
 import styles from "./AppHeader.module.css";
@@ -8,9 +7,8 @@ import styles from "./AppHeader.module.css";
 export function AppHeader() {
   return (
     <header className={styles.header}>
-      <Link href="/" className={styles.brand}>
+      <Link href="/" className={styles.brand} aria-label="Ma bibliothèque">
         <Logo />
-        <span className={styles.name}>{APP_NAME}</span>
       </Link>
       <div className={styles.tools}>
         <SettingsMenu>

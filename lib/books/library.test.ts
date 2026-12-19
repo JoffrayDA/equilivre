@@ -57,7 +57,7 @@ describe("filterLibrary", () => {
 describe("parseLibraryParams", () => {
   it("ignore les valeurs inconnues", () => {
     expect(parseLibraryParams({ genre: "horreur", format: "vinyle", tri: "prix", coeur: "oui" })).toEqual({
-      q: "", statut: "", genre: "", format: "", coeur: false, tri: "date",
+      q: "", statut: "lus", genre: "", format: "", coeur: false, pretes: false, tri: "date",
     });
     expect(hasFilters(parseLibraryParams({ tri: "note" }))).toBe(false);
     expect(hasFilters(parseLibraryParams({ q: "x" }))).toBe(true);
@@ -86,10 +86,10 @@ describe("séries", () => {
 });
 
 describe("prêts", () => {
-  it("onglet Prêtés (et ancien lien ?pretes=1)", () => {
+  it("filtre Prêtés (et ancien onglet ?statut=pretes)", () => {
     const lent: LibraryBook = { ...BOOKS[0], id: "prete", lent_to: "Paul" };
-    expect(filterLibrary([...BOOKS, lent], parseLibraryParams({ statut: "pretes" })).map((b) => b.id)).toEqual(["prete"]);
-    expect(parseLibraryParams({ pretes: "1" }).statut).toBe("pretes");
+    expect(filterLibrary([...BOOKS, lent], parseLibraryParams({ pretes: "1" })).map((b) => b.id)).toEqual(["prete"]);
+    expect(parseLibraryParams({ statut: "pretes" })).toMatchObject({ statut: "lus", pretes: true });
   });
 });
 
@@ -121,14 +121,17 @@ describe("lu, en cours, pas encore lu", () => {
 
   it("onglets et leurs nombres", () => {
     const books = all.filter(inLibrary);
-    expect(statusCounts(books)).toEqual({ "": 7, lus: 5, pile: 1, en_cours: 1, pretes: 0 });
-    expect(filterLibrary(books, parseLibraryParams({ statut: "pile" })).map((b) => b.id)).toEqual(["pile"]);
-    expect(filterLibrary(books, parseLibraryParams({ statut: "en_cours" })).map((b) => b.id)).toEqual(["courant"]);
+    expect(statusCounts(books)).toEqual({ lus: 5, a_lire: 2 });
+    expect(filterLibrary(books, parseLibraryParams({ statut: "a_lire" })).map((b) => b.id).sort()).toEqual(["courant", "pile"]);
+    // Anciens liens
+    expect(parseLibraryParams({ statut: "pile" }).statut).toBe("a_lire");
+    expect(parseLibraryParams({ statut: "en_cours" }).statut).toBe("a_lire");
   });
 
   it("rangement par année : en cours, années récentes d'abord, date inconnue, pas encore lus", () => {
     const books = all.filter(inLibrary);
-    const groups = groupLibrary(filterLibrary(books, parseLibraryParams({})), "date");
+    const sorted = ["lus", "a_lire"].flatMap((statut) => filterLibrary(books, parseLibraryParams({ statut, tri: "annee" })));
+    const groups = groupLibrary(sorted, "annee");
     expect(groups.map((g) => [g.label, g.books.map((b) => b.id)])).toEqual([
       ["En cours", ["courant"]],
       ["2026", ["barjavel"]],
@@ -137,6 +140,10 @@ describe("lu, en cours, pas encore lu", () => {
       ["Date inconnue", ["anonyme"]],
       ["Pas encore lus", ["pile"]],
     ]);
+  });
+
+  it("tri par défaut : une seule étagère, sans années", () => {
+    expect(groupLibrary(filterLibrary(BOOKS, parseLibraryParams({})), "date")).toHaveLength(1);
   });
 
   it("rangement par genre, sans genre à la fin ; autres tris : une seule étagère", () => {
@@ -150,7 +157,8 @@ describe("lu, en cours, pas encore lu", () => {
 describe("libraryHref", () => {
   it("garde les réglages, omet les valeurs par défaut", () => {
     const p = parseLibraryParams({ q: "zola", tri: "note" });
-    expect(libraryHref(p, { statut: "pile" })).toBe("/?q=zola&statut=pile&tri=note");
+    expect(libraryHref(p, { statut: "a_lire" })).toBe("/?q=zola&statut=a_lire&tri=note");
+    expect(libraryHref(p, { statut: "lus" })).toBe("/?q=zola&tri=note");
     expect(libraryHref(parseLibraryParams({}))).toBe("/");
   });
 });
