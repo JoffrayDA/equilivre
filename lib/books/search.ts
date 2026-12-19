@@ -3,7 +3,7 @@ import { guessGenre } from "./genreGuess";
 import { normalizeIsbn } from "./isbn";
 
 export type SearchResult = {
-  source: "openlibrary";
+  source: "openlibrary" | "google";
   sourceId: string;
   title: string;
   author: string | null;
@@ -79,6 +79,74 @@ export function normalizeOpenLibrary(json: unknown): SearchResult[] {
       },
     ];
   });
+}
+
+// ---------------------------------------------------------------------------
+// Google Books (facultatif : seulement avec une clé, voir .env.example)
+// ---------------------------------------------------------------------------
+
+type GoogleItem = {
+  id?: string;
+  volumeInfo?: {
+    title?: string;
+    authors?: string[];
+    pageCount?: number;
+    categories?: string[];
+    language?: string;
+    industryIdentifiers?: Array<{ type?: string; identifier?: string }>;
+    imageLinks?: { thumbnail?: string; smallThumbnail?: string };
+  };
+};
+
+/** Vignette Google en https uniquement, sans l'effet « page cornée ». */
+export function googleCover(url: string | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url.replace(/^http:\/\//, "https://"));
+    if (parsed.protocol !== "https:") return null;
+    if (!/(^|\.)(google\.com|googleusercontent\.com|googleapis\.com)$/.test(parsed.hostname)) return null;
+    parsed.searchParams.delete("edge");
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function normalizeGoogle(json: unknown): SearchResult[] {
+  const items = (json as { items?: GoogleItem[] })?.items ?? [];
+  return items.flatMap((item): SearchResult[] => {
+    const v = item.volumeInfo;
+    if (!item.id || !v?.title) return [];
+    const ids = v.industryIdentifiers ?? [];
+    const isbn =
+      normalizeIsbn(ids.find((i) => i.type === "ISBN_13")?.identifier) ??
+      normalizeIsbn(ids.find((i) => i.type === "ISBN_10")?.identifier);
+    return [
+      {
+        source: "google",
+        sourceId: item.id,
+        title: v.title.trim(),
+        author: v.authors?.[0]?.trim() || null,
+        pages: v.pageCount && v.pageCount > 0 ? v.pageCount : null,
+        isbn,
+        coverUrl: googleCover(v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail),
+        genre: guessGenre(v.categories),
+        french: v.language === "fr" ? 2 : 0,
+      },
+    ];
+  });
+}
+
+export function googleUrl(query: string, key: string): string {
+  const isbn = normalizeIsbn(query);
+  const params = new URLSearchParams({
+    q: isbn ? `isbn:${isbn}` : query,
+    printType: "books",
+    maxResults: "20",
+    key,
+  });
+  if (!isbn) params.set("langRestrict", "fr");
+  return `https://www.googleapis.com/books/v1/volumes?${params}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -167,25 +235,38 @@ export function openLibraryUrl(query: string): string {
 
 export type SearchOutcome = { results: SearchResult[]; unavailable: boolean };
 
+/** Un appel, et un second essai en cas d'échec ou de lenteur. */
+async function getJsonWithRetry(fetchFn: Fetch, url: string): Promise<unknown> {
+  try {
+    return await getJson(fetchFn, url);
+  } catch {
+    return getJson(fetchFn, url);
+  }
+}
+
 /**
- * Cherche par titre, auteur ou ISBN dans Open Library. En cas d'échec ou de
- * lenteur, réessaie une fois. `unavailable` = les deux essais ont échoué.
+ * Cherche par titre, auteur ou ISBN dans Open Library, et dans Google Books si
+ * une clé est fournie (Google complète surtout les couvertures françaises).
+ * Chaque source a droit à un second essai. Si Google échoue ou est limité, on
+ * garde Open Library sans rien signaler. `unavailable` = aucune source n'a répondu.
  */
-export async function searchBooks(query: string, options: { fetchFn?: Fetch } = {}): Promise<SearchOutcome> {
+export async function searchBooks(
+  query: string,
+  options: { googleKey?: string; fetchFn?: Fetch } = {},
+): Promise<SearchOutcome> {
   const q = query.trim();
   if (!q) return { results: [], unavailable: false };
   const fetchFn = options.fetchFn ?? fetch;
-  const url = openLibraryUrl(q);
 
-  let json: unknown;
-  try {
-    json = await getJson(fetchFn, url);
-  } catch {
-    try {
-      json = await getJson(fetchFn, url);
-    } catch {
-      return { results: [], unavailable: true };
-    }
-  }
-  return { results: rankResults(normalizeOpenLibrary(json), q), unavailable: false };
+  const [ol, google] = await Promise.allSettled([
+    getJsonWithRetry(fetchFn, openLibraryUrl(q)).then(normalizeOpenLibrary),
+    options.googleKey
+      ? getJsonWithRetry(fetchFn, googleUrl(q, options.googleKey)).then(normalizeGoogle)
+      : Promise.resolve([] as SearchResult[]),
+  ]);
+
+  const olResults = ol.status === "fulfilled" ? ol.value : [];
+  const googleResults = google.status === "fulfilled" ? google.value : [];
+  const unavailable = ol.status === "rejected" && (google.status === "rejected" || !options.googleKey);
+  return { results: rankResults([...olResults, ...googleResults], q), unavailable };
 }

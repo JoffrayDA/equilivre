@@ -2,6 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { guessGenre } from "@/lib/books/genreGuess";
 import { normalizeIsbn } from "@/lib/books/isbn";
 import {
+  googleCover,
+  googleUrl,
+  normalizeGoogle,
   normalizeOpenLibrary,
   openLibraryIsbnCover,
   openLibraryUrl,
@@ -29,6 +32,32 @@ const OL_PROMESSE = {
       editions: { docs: [{ key: "/books/OL8837894M", cover_i: 15125969, language: ["fre"], isbn: ["9782070363735", "2070363732"] }] },
     },
     { key: "/works/OL1226057W", title: "La promesse de l'aube, recit", author_name: ["Romain Gary"], editions: { docs: [{}] } },
+  ],
+};
+
+// Forme d'une réponse Google Books (volumes).
+const GOOGLE_SCORTA = {
+  items: [
+    {
+      id: "g1",
+      volumeInfo: {
+        title: "Le soleil des Scorta", authors: ["Laurent Gaudé"], pageCount: 247, language: "fr",
+        categories: ["Fiction"],
+        industryIdentifiers: [{ type: "ISBN_10", identifier: "2742751414" }, { type: "ISBN_13", identifier: "9782742751419" }],
+        imageLinks: { thumbnail: "http://books.google.com/books/content?id=g1&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api" },
+      },
+    },
+    { id: "g2", volumeInfo: { title: "Sans image", language: "en", pageCount: 0 } },
+    { volumeInfo: { title: "Sans identifiant" } },
+  ],
+};
+
+const OL_SCORTA_SANS_IMAGE = {
+  docs: [
+    {
+      key: "/works/OLS", title: "Le Soleil des Scorta", author_name: ["Laurent Gaudé"], language: ["fre"],
+      editions: { docs: [{ key: "/books/OLSM", language: ["fre"], isbn: ["9782742751419"] }] },
+    },
   ],
 };
 
@@ -91,6 +120,31 @@ describe("normalizeOpenLibrary", () => {
 
   it("toutes les couvertures sont en https", () => {
     for (const r of results) if (r.coverUrl) expect(r.coverUrl.startsWith("https://")).toBe(true);
+  });
+});
+
+describe("Google Books", () => {
+  it("normalise : ISBN-13, pages, genre, édition française", () => {
+    const [scorta, autre] = normalizeGoogle(GOOGLE_SCORTA);
+    expect(scorta).toMatchObject({
+      source: "google", sourceId: "g1", author: "Laurent Gaudé", pages: 247,
+      isbn: "9782742751419", genre: "roman", french: 2,
+    });
+    expect(autre).toMatchObject({ coverUrl: null, pages: null, french: 0 });
+    expect(normalizeGoogle(GOOGLE_SCORTA)).toHaveLength(2);
+  });
+
+  it("vignette en https, sans page cornée, seulement chez Google", () => {
+    const url = googleCover("http://books.google.com/books/content?id=g1&img=1&edge=curl");
+    expect(url).toBe("https://books.google.com/books/content?id=g1&img=1");
+    expect(googleCover("https://evil.example/x.jpg")).toBeNull();
+    expect(googleCover(undefined)).toBeNull();
+  });
+
+  it("URL : français par titre, isbn: par ISBN", () => {
+    expect(googleUrl("Siddhartha", "k")).toContain("langRestrict=fr");
+    expect(googleUrl("2-07-036373-2", "k")).toContain("q=isbn%3A9782070363735");
+    expect(googleUrl("2-07-036373-2", "k")).not.toContain("langRestrict");
   });
 });
 
@@ -171,6 +225,38 @@ describe("searchBooks", () => {
     });
     expect(await searchBooks("x", { fetchFn })).toEqual({ results: [], unavailable: true });
     expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it("sans clé Google, seul Open Library est interrogé", async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => okJson(OL_PROMESSE));
+    await searchBooks("x", { fetchFn });
+    expect(fetchFn.mock.calls.every(([url]) => String(url).includes("openlibrary.org"))).toBe(true);
+  });
+
+  it("avec une clé, Google complète la couverture manquante d'Open Library", async () => {
+    const fetchFn = vi.fn<typeof fetch>(async (url) =>
+      okJson(String(url).includes("googleapis.com") ? GOOGLE_SCORTA : OL_SCORTA_SANS_IMAGE),
+    );
+    const { results } = await searchBooks("Le Soleil des Scorta", { fetchFn, googleKey: "k" });
+    expect(results.filter((r) => r.title.toLowerCase().includes("scorta"))).toHaveLength(1);
+    expect(results[0]).toMatchObject({ isbn: "9782742751419", pages: 247 });
+    expect(results[0].coverUrl).toContain("books.google.com");
+  });
+
+  it("Google en panne : Open Library seul, sans signaler d'indisponibilité", async () => {
+    const fetchFn = vi.fn<typeof fetch>(async (url) =>
+      String(url).includes("googleapis.com") ? new Response("", { status: 429 }) : okJson(OL_PROMESSE),
+    );
+    const { results, unavailable } = await searchBooks("La Promesse de l'aube", { fetchFn, googleKey: "k" });
+    expect(unavailable).toBe(false);
+    expect(results.length).toBeGreaterThan(0);
+  });
+
+  it("indisponible seulement si les deux sources échouent", async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => {
+      throw new Error("réseau coupé");
+    });
+    expect(await searchBooks("x", { fetchFn, googleKey: "k" })).toEqual({ results: [], unavailable: true });
   });
 
   it("recherche par ISBN", () => {
