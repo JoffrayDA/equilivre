@@ -14,7 +14,7 @@ describe("parseBookForm", () => {
     expect(result).toEqual({
       ok: true,
       data: {
-        book: { title: "Ravage", author: null, genre: null, pages: null, cover_url: null },
+        book: { title: "Ravage", author: null, genre: null, pages: null, cover_url: null, isbn: null, source: "manual", source_id: null },
         reading: { format: null, finished_on: null, finished_year: null, rating: null, favorite: false, comment: null },
       },
     });
@@ -76,10 +76,28 @@ describe("parseBookForm", () => {
     expect(result).toEqual({
       ok: true,
       data: {
-        book: { title: "Anna Karénine", author: "Léon Tolstoï", genre: "classique", pages: 864, cover_url: "https://covers.example/a.jpg" },
+        book: {
+          title: "Anna Karénine", author: "Léon Tolstoï", genre: "classique", pages: 864, cover_url: "https://covers.example/a.jpg",
+          isbn: null, source: "manual", source_id: null,
+        },
         reading: { format: "papier", finished_on: "2026-01-10", finished_year: 2026, rating: 5, favorite: true, comment: "Magnifique" },
       },
     });
+  });
+});
+
+describe("parseBookForm : origine du livre", () => {
+  it("garde la source et l'ISBN d'un livre trouvé par la recherche", () => {
+    const result = parseBookForm(
+      form({ title: "A", dateMode: "inconnue", isbn: "2070363732", source: "openlibrary", sourceId: "/works/OL1W" }),
+      YEAR,
+    );
+    expect(result.ok && result.data.book).toMatchObject({ isbn: "9782070363735", source: "openlibrary", source_id: "/works/OL1W" });
+  });
+
+  it("ignore une source ou un ISBN inattendus", () => {
+    const result = parseBookForm(form({ title: "A", dateMode: "inconnue", isbn: "123", source: "pirate", sourceId: "x" }), YEAR);
+    expect(result.ok && result.data.book).toMatchObject({ isbn: null, source: "manual", source_id: null });
   });
 });
 

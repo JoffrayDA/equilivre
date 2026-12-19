@@ -1,4 +1,5 @@
-import type { BookFormat, Database, Genre } from "@/lib/supabase/database.types";
+import type { BookFormat, BookSource, Database, Genre } from "@/lib/supabase/database.types";
+import { normalizeIsbn } from "./isbn";
 import { FORMATS, GENRES } from "./labels";
 
 type BookRow = Database["public"]["Tables"]["books"]["Row"];
@@ -20,6 +21,10 @@ export type BookFormValues = {
   rating: string;
   favorite: boolean;
   comment: string;
+  /** Champs cachés : d'où vient le livre (recherche ou saisie manuelle). */
+  isbn: string;
+  source: string;
+  sourceId: string;
 };
 
 export type BookFormField = keyof BookFormValues;
@@ -32,6 +37,9 @@ export type ParsedBook = {
     genre: Genre | null;
     pages: number | null;
     cover_url: string | null;
+    isbn: string | null;
+    source: BookSource;
+    source_id: string | null;
   };
   reading: {
     format: BookFormat | null;
@@ -56,7 +64,12 @@ export const EMPTY_BOOK_FORM: BookFormValues = {
   rating: "",
   favorite: false,
   comment: "",
+  isbn: "",
+  source: "manual",
+  sourceId: "",
 };
+
+const SOURCES: readonly BookSource[] = ["openlibrary", "google", "manual"];
 
 const MIN_YEAR = 1900;
 
@@ -76,6 +89,9 @@ export function valuesFromFormData(fd: FormData): BookFormValues {
     rating: text("rating"),
     favorite: fd.get("favorite") === "on",
     comment: text("comment"),
+    isbn: text("isbn"),
+    source: text("source"),
+    sourceId: text("sourceId"),
   };
 }
 
@@ -99,6 +115,9 @@ export function valuesFromRecord(book: BookRow, reading: ReadingRow | null): Boo
     rating: reading?.rating?.toString() ?? "",
     favorite: reading?.favorite ?? false,
     comment: reading?.comment ?? "",
+    isbn: book.isbn ?? "",
+    source: book.source ?? "manual",
+    sourceId: book.source_id ?? "",
   };
 }
 
@@ -191,10 +210,23 @@ export function parseBookForm(
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
+  // Champs cachés : valeurs inattendues ignorées plutôt que signalées.
+  const source = SOURCES.find((src) => src === values.source) ?? "manual";
+  const sourceId = source === "manual" ? null : orNull(values.sourceId)?.slice(0, 200) ?? null;
+
   return {
     ok: true,
     data: {
-      book: { title, author, genre: genre as Genre | null, pages, cover_url: coverUrl },
+      book: {
+        title,
+        author,
+        genre: genre as Genre | null,
+        pages,
+        cover_url: coverUrl,
+        isbn: normalizeIsbn(values.isbn),
+        source,
+        source_id: sourceId,
+      },
       reading: {
         format: format as BookFormat | null,
         finished_on: finishedOn,

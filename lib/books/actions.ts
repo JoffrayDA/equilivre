@@ -26,7 +26,7 @@ export async function creerLivre(prev: BookFormState, fd: FormData): Promise<Boo
   const supabase = await createClient();
   const { data: book, error } = await supabase
     .from("books")
-    .insert({ ...parsed.data.book, source: "manual" })
+    .insert(parsed.data.book)
     .select("id")
     .single();
   if (error || !book) {

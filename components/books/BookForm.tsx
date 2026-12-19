@@ -32,6 +32,9 @@ export function BookForm({ mode, initial, bookId, readingId, cancelHref }: Props
     <form key={state.attempt} action={action} className={styles.form} noValidate>
       {bookId ? <input type="hidden" name="bookId" value={bookId} /> : null}
       {readingId ? <input type="hidden" name="readingId" value={readingId} /> : null}
+      <input type="hidden" name="isbn" value={state.values.isbn} />
+      <input type="hidden" name="source" value={state.values.source} />
+      <input type="hidden" name="sourceId" value={state.values.sourceId} />
       <Fields state={state} isCreate={mode === "create"} />
 
       {state.formError ? (
