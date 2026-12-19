@@ -6,6 +6,7 @@ import { BookCover } from "@/components/covers/BookCover";
 import { GeneratedCover } from "@/components/covers/GeneratedCover";
 import { CurrentReadPanel } from "@/components/books/CurrentReadPanel";
 import { DeleteBookButton } from "@/components/books/DeleteBookButton";
+import { LoanPanel } from "@/components/books/LoanPanel";
 import { finishedLabel } from "@/lib/books/display";
 import { formatLabel, genreLabel } from "@/lib/books/labels";
 import { getBookWithReadings, getSeriesBooks } from "@/lib/books/queries";
@@ -116,6 +117,8 @@ async function Fiche({ params }: { params: PageProps<"/livre/[id]">["params"] })
           ))}
         </ul>
       ) : null}
+
+      <LoanPanel bookId={book.id} lentTo={book.lent_to} lentOn={book.lent_on} />
 
       <div className={styles.actions}>
         {book.readings.length > 0 && book.current_reads.length === 0 ? (

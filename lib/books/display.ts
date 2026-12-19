@@ -23,3 +23,8 @@ export function finishedLabel(reading: { finished_on: string | null; finished_ye
   if (reading.finished_year) return `Lu en ${reading.finished_year}`;
   return "Date de lecture inconnue";
 }
+
+/** « Prêté à Paul le 3 mars 2026 » ou « Prêté à Paul ». */
+export function loanLabel(lentTo: string, lentOn: string | null): string {
+  return lentOn ? `Prêté à ${lentTo} le ${formatDay(lentOn)}` : `Prêté à ${lentTo}`;
+}

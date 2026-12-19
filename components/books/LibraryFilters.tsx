@@ -58,6 +58,10 @@ export function LibraryFilters({ params }: { params: LibraryParams }) {
           <input type="checkbox" name="coeur" value="1" defaultChecked={params.coeur} onChange={submit} />
           <span>Coups de cœur</span>
         </label>
+        <label className={styles.check}>
+          <input type="checkbox" name="pretes" value="1" defaultChecked={params.pretes} onChange={submit} />
+          <span>Prêtés</span>
+        </label>
         <label className={styles.select}>
           <span className={styles.sortLabel}>Trier par</span>
           <select name="tri" defaultValue={params.tri} onChange={submit}>

@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseCurrentPage } from "./current";
 import { findDuplicate } from "./duplicates";
+import { parseLoan } from "./loan";
 import {
   parseBookForm,
   parseBookPart,
@@ -367,6 +368,39 @@ export async function mettreDeCote(fd: FormData): Promise<void> {
   if (await isOrphan(supabase, bookId)) {
     await supabase.from("wishes").insert({ book_id: bookId, kind: "lire" });
     redirect("/envies");
+  }
+  redirect(`/livre/${bookId}`);
+}
+
+// ---------------------------------------------------------------------------
+// Prêts
+// ---------------------------------------------------------------------------
+
+/** Note à qui le livre est prêté (et depuis quand). */
+export async function preterLivre(fd: FormData): Promise<void> {
+  const bookId = String(fd.get("bookId") ?? "");
+  const parsed = parseLoan(String(fd.get("lentTo") ?? ""), String(fd.get("lentOn") ?? ""));
+  if (!parsed.ok) throw new Error(parsed.error);
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("books")
+    .update({ lent_to: parsed.lent_to, lent_on: parsed.lent_on })
+    .eq("id", bookId);
+  if (error) {
+    console.error("preterLivre", error);
+    throw new Error("Le prêt n’a pas été enregistré. Réessayez.");
+  }
+  redirect(`/livre/${bookId}`);
+}
+
+/** Le livre est revenu. */
+export async function livreRendu(fd: FormData): Promise<void> {
+  const bookId = String(fd.get("bookId") ?? "");
+  const supabase = await createClient();
+  const { error } = await supabase.from("books").update({ lent_to: null, lent_on: null }).eq("id", bookId);
+  if (error) {
+    console.error("livreRendu", error);
+    throw new Error("La modification a échoué. Réessayez.");
   }
   redirect(`/livre/${bookId}`);
 }

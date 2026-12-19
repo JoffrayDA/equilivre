@@ -46,7 +46,7 @@ describe("filterLibrary", () => {
 describe("parseLibraryParams", () => {
   it("ignore les valeurs inconnues", () => {
     expect(parseLibraryParams({ genre: "horreur", format: "vinyle", tri: "prix", coeur: "oui" })).toEqual({
-      q: "", genre: "", format: "", coeur: false, tri: "date",
+      q: "", genre: "", format: "", coeur: false, pretes: false, tri: "date",
     });
     expect(hasFilters(parseLibraryParams({ tri: "note" }))).toBe(false);
     expect(hasFilters(parseLibraryParams({ q: "x" }))).toBe(true);
@@ -71,5 +71,13 @@ describe("séries", () => {
 
   it("la recherche trouve aussi le nom de la série", () => {
     expect(filterLibrary(books, parseLibraryParams({ q: "miserables" })).map((b) => b.id).sort()).toEqual(["b", "d"]);
+  });
+});
+
+describe("prêts", () => {
+  it("filtre les livres prêtés", () => {
+    const lent: LibraryBook = { ...BOOKS[0], id: "prete", lent_to: "Paul" };
+    expect(filterLibrary([...BOOKS, lent], parseLibraryParams({ pretes: "1" })).map((b) => b.id)).toEqual(["prete"]);
+    expect(hasFilters(parseLibraryParams({ pretes: "1" }))).toBe(true);
   });
 });

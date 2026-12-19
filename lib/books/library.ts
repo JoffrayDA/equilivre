@@ -8,6 +8,8 @@ export type LibraryParams = {
   genre: string;
   format: string;
   coeur: boolean;
+  /** Seulement les livres prêtés. */
+  pretes: boolean;
   tri: LibrarySort;
 };
 
@@ -28,6 +30,7 @@ export type LibraryBook = {
   genre: string | null;
   series?: string | null;
   series_index?: number | null;
+  lent_to?: string | null;
   readings: LibraryReading[];
 };
 
@@ -54,12 +57,13 @@ export function parseLibraryParams(query: Query): LibraryParams {
     genre: GENRES.some((g) => g.value === genre) ? genre : "",
     format: FORMATS.some((f) => f.value === format) ? format : "",
     coeur: get("coeur") === "1",
+    pretes: get("pretes") === "1",
     tri: LIBRARY_SORTS.some((s) => s.value === tri) ? (tri as LibrarySort) : "date",
   };
 }
 
 export function hasFilters(p: LibraryParams): boolean {
-  return Boolean(p.q || p.genre || p.format || p.coeur);
+  return Boolean(p.q || p.genre || p.format || p.coeur || p.pretes);
 }
 
 /** Clé de tri d'une lecture : année, puis date, puis date d'ajout (texte comparable). */
@@ -87,6 +91,7 @@ export function filterLibrary(books: readonly LibraryBook[], p: LibraryParams): 
     if (p.genre && book.genre !== p.genre) return false;
     if (p.format && !book.readings.some((r) => r.format === p.format)) return false;
     if (p.coeur && !book.readings.some((r) => r.favorite)) return false;
+    if (p.pretes && !book.lent_to) return false;
     return true;
   });
 
