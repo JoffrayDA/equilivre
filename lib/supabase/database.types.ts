@@ -1,5 +1,5 @@
 /**
- * Types de la base, écrits à la main d'après supabase/migrations/0001_init.sql.
+ * Types de la base, écrits à la main d'après supabase/migrations/ (0001, 0002).
  * À mettre à jour à chaque nouvelle migration (même forme que `supabase gen types`).
  */
 
@@ -34,6 +34,13 @@ type BookRow = {
   isbn: string | null;
   source: BookSource | null;
   source_id: string | null;
+  series: string | null;
+  /** Numéro du tome (1, 2, 2.5…). */
+  series_index: number | null;
+  /** Gravure choisie à la main, sinon null. */
+  cover_motif: string | null;
+  lent_to: string | null;
+  lent_on: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -59,6 +66,22 @@ type WishRow = {
   kind: WishKind;
   note: string | null;
   created_at: string;
+};
+
+type CurrentReadRow = {
+  id: string;
+  user_id: string;
+  book_id: string;
+  started_on: string;
+  current_page: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
+type ReadingGoalRow = {
+  user_id: string;
+  year: number;
+  target: number;
 };
 
 /** Colonnes remplies par la base (id, user_id, dates) : facultatives à l'insertion. */
@@ -101,6 +124,26 @@ export type Database = {
             referencedColumns: ["id", "user_id"];
           },
         ];
+      };
+      current_reads: {
+        Row: CurrentReadRow;
+        Insert: Insertable<CurrentReadRow, "book_id">;
+        Update: Partial<CurrentReadRow>;
+        Relationships: [
+          {
+            foreignKeyName: "current_reads_book_id_user_id_fkey";
+            columns: ["book_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "books";
+            referencedColumns: ["id", "user_id"];
+          },
+        ];
+      };
+      reading_goals: {
+        Row: ReadingGoalRow;
+        Insert: Insertable<ReadingGoalRow, "year" | "target">;
+        Update: Partial<ReadingGoalRow>;
+        Relationships: [];
       };
     };
     Views: { [_ in never]: never };

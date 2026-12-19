@@ -168,7 +168,7 @@ describe("valuesFromFormData / valuesFromRecord", () => {
   });
 
   it("retrouve le mode de date depuis la base", () => {
-    const book = { id: "b", user_id: "u", title: "A", author: null, genre: null, pages: null, cover_url: null, isbn: null, source: null, source_id: null, created_at: "", updated_at: "" };
+    const book = { id: "b", user_id: "u", title: "A", author: null, genre: null, pages: null, cover_url: null, isbn: null, source: null, source_id: null, series: null, series_index: null, cover_motif: null, lent_to: null, lent_on: null, created_at: "", updated_at: "" };
     const reading = { id: "r", user_id: "u", book_id: "b", format: null, finished_on: null, finished_year: null, rating: null, favorite: false, comment: null, created_at: "", updated_at: "" };
     expect(valuesFromRecord(book, { ...reading, finished_on: "2025-03-01", finished_year: 2025 }).dateMode).toBe("complete");
     expect(valuesFromRecord(book, { ...reading, finished_year: 2025 }).dateMode).toBe("annee");
@@ -176,7 +176,7 @@ describe("valuesFromFormData / valuesFromRecord", () => {
   });
 
   it("propose l'image enregistrée, sinon celle de l'ISBN", () => {
-    const book = { id: "b", user_id: "u", title: "A", author: null, genre: null, pages: null, cover_url: null, isbn: null, source: null, source_id: null, created_at: "", updated_at: "" };
+    const book = { id: "b", user_id: "u", title: "A", author: null, genre: null, pages: null, cover_url: null, isbn: null, source: null, source_id: null, series: null, series_index: null, cover_motif: null, lent_to: null, lent_on: null, created_at: "", updated_at: "" };
     expect(valuesFromRecord({ ...book, cover_url: "https://x/a.jpg" }, null)).toMatchObject({ coverCandidate: "https://x/a.jpg", coverChoice: "image" });
     expect(valuesFromRecord({ ...book, isbn: "9782070363735" }, null)).toMatchObject({
       coverCandidate: "https://covers.openlibrary.org/b/isbn/9782070363735-M.jpg?default=false",
