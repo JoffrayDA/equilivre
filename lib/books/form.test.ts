@@ -1,7 +1,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { EMPTY_BOOK_FORM, parseBookForm, valuesFromFormData, valuesFromRecord, type BookFormValues } from "@/lib/books/form";
+import {
+  EMPTY_BOOK_FORM,
+  parseBookForm,
+  parseBookPart,
+  parseReadingPart,
+  valuesFromFormData,
+  valuesFromRecord,
+  type BookFormValues,
+} from "@/lib/books/form";
 import { finishedLabel } from "@/lib/books/display";
 import { FORMATS, GENRES } from "@/lib/books/labels";
 
@@ -83,6 +91,21 @@ describe("parseBookForm", () => {
         reading: { format: "papier", finished_on: "2026-01-10", finished_year: 2026, rating: 5, favorite: true, comment: "Magnifique" },
       },
     });
+  });
+});
+
+describe("parseBookPart / parseReadingPart", () => {
+  it("la lecture seule n'exige pas de titre (relecture)", () => {
+    const result = parseReadingPart(form({ finishedYear: "2024", dateMode: "annee", rating: "4" }), YEAR);
+    expect(result).toEqual({
+      ok: true,
+      data: { format: null, finished_on: null, finished_year: 2024, rating: 4, favorite: false, comment: null },
+    });
+  });
+
+  it("le livre seul ignore la date de lecture", () => {
+    const result = parseBookPart(form({ title: "Ravage", dateMode: "complete", finishedOn: "" }));
+    expect(result.ok && result.data.title).toBe("Ravage");
   });
 });
 

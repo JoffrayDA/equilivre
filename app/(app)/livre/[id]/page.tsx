@@ -71,13 +71,23 @@ async function Fiche({ params }: { params: PageProps<"/livre/[id]">["params"] })
               {formatLabel(reading.format) ? <span>{formatLabel(reading.format)}</span> : null}
             </p>
             {reading.comment ? <p className={styles.comment}>{reading.comment}</p> : null}
+            <Link
+              href={`/livre/${book.id}/lecture/${reading.id}`}
+              className={styles.readingEdit}
+              aria-label={`Modifier la lecture : ${finishedLabel(reading)}`}
+            >
+              Modifier
+            </Link>
           </li>
         ))}
       </ul>
 
       <div className={styles.actions}>
+        <Link href={`/livre/${book.id}/lecture`} className={styles.reread}>
+          J’ai relu ce livre
+        </Link>
         <Link href={`/livre/${book.id}/modifier`} className={styles.edit}>
-          Modifier
+          Modifier le livre
         </Link>
         <DeleteBookButton bookId={book.id} title={book.title} />
       </div>

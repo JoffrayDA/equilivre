@@ -194,3 +194,25 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Livre déjà présent : relecture ou autre livre */
+.duplicate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.secondary {
+  min-height: 3rem;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-accent);
+  font: inherit;
+  font-size: var(--text-lg);
+  cursor: pointer;
+}

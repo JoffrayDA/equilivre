@@ -137,15 +137,24 @@ function isValidIsoDate(value: string): boolean {
   return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 }
 
-/** Vérifie la saisie. Seul le titre est obligatoire. Messages en français. */
-export function parseBookForm(
-  values: BookFormValues,
-  currentYear: number,
-): { ok: true; data: ParsedBook } | { ok: false; errors: BookFormErrors } {
+type Parsed<T> = { ok: true; data: T } | { ok: false; errors: BookFormErrors };
+
+const clean = (s: string) => s.trim();
+const orNull = (s: string) => (clean(s) === "" ? null : clean(s));
+
+/** Vérifie la saisie complète (livre + lecture). Seul le titre est obligatoire. */
+export function parseBookForm(values: BookFormValues, currentYear: number): Parsed<ParsedBook> {
+  const book = parseBookPart(values);
+  const reading = parseReadingPart(values, currentYear);
+  if (!book.ok || !reading.ok) {
+    return { ok: false, errors: { ...(book.ok ? {} : book.errors), ...(reading.ok ? {} : reading.errors) } };
+  }
+  return { ok: true, data: { book: book.data, reading: reading.data } };
+}
+
+/** Partie « livre » : titre, auteur, genre, pages, couverture, origine. */
+export function parseBookPart(values: BookFormValues): Parsed<ParsedBook["book"]> {
   const errors: BookFormErrors = {};
-  const maxYear = currentYear + 1;
-  const clean = (s: string) => s.trim();
-  const orNull = (s: string) => (clean(s) === "" ? null : clean(s));
 
   const title = clean(values.title);
   if (!title) errors.title = "Le titre est obligatoire.";
@@ -174,6 +183,32 @@ export function parseBookForm(
     } catch {}
     if (!valid) errors.coverChoice = "Cette image n’est pas utilisable : choisissez la couverture dessinée.";
   }
+
+  if (Object.keys(errors).length > 0) return { ok: false, errors };
+
+  // Champs cachés : valeurs inattendues ignorées plutôt que signalées.
+  const source = SOURCES.find((src) => src === values.source) ?? "manual";
+  const sourceId = source === "manual" ? null : orNull(values.sourceId)?.slice(0, 200) ?? null;
+
+  return {
+    ok: true,
+    data: {
+      title,
+      author,
+      genre: genre as Genre | null,
+      pages,
+      cover_url: coverUrl,
+      isbn: normalizeIsbn(values.isbn),
+      source,
+      source_id: sourceId,
+    },
+  };
+}
+
+/** Partie « lecture » : date de fin, format, note, coup de cœur, commentaire. */
+export function parseReadingPart(values: BookFormValues, currentYear: number): Parsed<ParsedBook["reading"]> {
+  const errors: BookFormErrors = {};
+  const maxYear = currentYear + 1;
 
   const format = orNull(values.format);
   if (format && !FORMATS.some((f) => f.value === format)) errors.format = "Format inconnu.";
@@ -218,31 +253,15 @@ export function parseBookForm(
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
-  // Champs cachés : valeurs inattendues ignorées plutôt que signalées.
-  const source = SOURCES.find((src) => src === values.source) ?? "manual";
-  const sourceId = source === "manual" ? null : orNull(values.sourceId)?.slice(0, 200) ?? null;
-
   return {
     ok: true,
     data: {
-      book: {
-        title,
-        author,
-        genre: genre as Genre | null,
-        pages,
-        cover_url: coverUrl,
-        isbn: normalizeIsbn(values.isbn),
-        source,
-        source_id: sourceId,
-      },
-      reading: {
-        format: format as BookFormat | null,
-        finished_on: finishedOn,
-        finished_year: finishedYear,
-        rating,
-        favorite: values.favorite,
-        comment,
-      },
+      format: format as BookFormat | null,
+      finished_on: finishedOn,
+      finished_year: finishedYear,
+      rating,
+      favorite: values.favorite,
+      comment,
     },
   };
 }

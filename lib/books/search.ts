@@ -85,7 +85,7 @@ export function normalizeOpenLibrary(json: unknown): SearchResult[] {
 // Fusion
 // ---------------------------------------------------------------------------
 
-function simplify(text: string | null): string {
+export function simplify(text: string | null): string {
   return (text ?? "")
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
@@ -93,7 +93,7 @@ function simplify(text: string | null): string {
     .replace(/[^a-z0-9]+/g, "");
 }
 
-function lastName(author: string | null): string {
+export function lastName(author: string | null): string {
   return simplify(author?.split(/\s+/).at(-1) ?? "");
 }
 

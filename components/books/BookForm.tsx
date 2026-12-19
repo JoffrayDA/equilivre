@@ -2,21 +2,27 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { creerLivre, modifierLivre, type BookFormState } from "@/lib/books/actions";
+import { creerLivre, enregistrerLecture, modifierLivre, type BookFormState } from "@/lib/books/actions";
 import type { BookFormField, BookFormValues, DateMode } from "@/lib/books/form";
 import { FORMATS, GENRES } from "@/lib/books/labels";
 import { CoverPicker } from "./CoverPicker";
 import styles from "./BookForm.module.css";
 
+/** create = livre + première lecture ; book = livre seul ; reading = une lecture seule. */
+type Mode = "create" | "book" | "reading";
+
 type Props = {
-  mode: "create" | "edit";
+  mode: Mode;
   initial: BookFormValues;
   bookId?: string;
+  /** Mode reading : lecture modifiée ; absent = nouvelle lecture. */
   readingId?: string;
   cancelHref: string;
   /** Couverture dessinée (rendue côté serveur) pour le choix de couverture. */
-  drawnCover: React.ReactNode;
+  drawnCover?: React.ReactNode;
 };
+
+const ACTIONS = { create: creerLivre, book: modifierLivre, reading: enregistrerLecture };
 
 const DATE_MODES: ReadonlyArray<{ value: DateMode; label: string }> = [
   { value: "complete", label: "Date" },
@@ -25,20 +31,31 @@ const DATE_MODES: ReadonlyArray<{ value: DateMode; label: string }> = [
 ];
 
 export function BookForm({ mode, initial, bookId, readingId, cancelHref, drawnCover }: Props) {
-  const [state, action, pending] = useActionState<BookFormState, FormData>(
-    mode === "create" ? creerLivre : modifierLivre,
-    { values: initial, errors: {}, formError: null, attempt: 0 },
-  );
+  const [state, action, pending] = useActionState<BookFormState, FormData>(ACTIONS[mode], {
+    values: initial,
+    errors: {},
+    formError: null,
+    duplicate: null,
+    attempt: 0,
+  });
+  const submitLabel =
+    mode === "create" ? "Ajouter le livre" : mode === "reading" && !readingId ? "Ajouter cette lecture" : "Enregistrer";
 
   // La clé recrée le formulaire après chaque envoi refusé, avec les valeurs saisies.
   return (
     <form key={state.attempt} action={action} className={styles.form} noValidate>
       {bookId ? <input type="hidden" name="bookId" value={bookId} /> : null}
       {readingId ? <input type="hidden" name="readingId" value={readingId} /> : null}
-      <input type="hidden" name="isbn" value={state.values.isbn} />
-      <input type="hidden" name="source" value={state.values.source} />
-      <input type="hidden" name="sourceId" value={state.values.sourceId} />
-      <Fields state={state} isCreate={mode === "create"} drawnCover={drawnCover} />
+      {mode !== "reading" ? <BookFields state={state} autoFocus={mode === "create"} /> : null}
+      {mode !== "book" ? <ReadingFields state={state} proposeToday={mode === "create" || !readingId} /> : null}
+      {mode !== "reading" ? (
+        <CoverPicker
+          candidate={state.values.coverCandidate}
+          defaultChoice={state.values.coverChoice}
+          drawn={drawnCover}
+          error={state.errors.coverChoice}
+        />
+      ) : null}
 
       {state.formError ? (
         <p className={styles.formError} role="alert">
@@ -46,10 +63,28 @@ export function BookForm({ mode, initial, bookId, readingId, cancelHref, drawnCo
         </p>
       ) : null}
 
+      {state.duplicate ? (
+        <div className={styles.duplicate} role="alert">
+          <input type="hidden" name="existingBookId" value={state.duplicate.id} />
+          <p>
+            « {state.duplicate.title} »{state.duplicate.author ? ` de ${state.duplicate.author}` : ""} est déjà dans
+            votre bibliothèque. Est-ce une relecture ?
+          </p>
+          <button type="submit" name="doublon" value="relecture" className={styles.submit} disabled={pending}>
+            Oui, ajouter une relecture
+          </button>
+          <button type="submit" name="doublon" value="nouveau" className={styles.secondary} disabled={pending}>
+            Non, créer un autre livre
+          </button>
+        </div>
+      ) : null}
+
       <div className={styles.actions}>
-        <button type="submit" className={styles.submit} disabled={pending}>
-          {pending ? "Enregistrement…" : mode === "create" ? "Ajouter le livre" : "Enregistrer"}
-        </button>
+        {state.duplicate ? null : (
+          <button type="submit" className={styles.submit} disabled={pending}>
+            {pending ? "Enregistrement…" : submitLabel}
+          </button>
+        )}
         <Link href={cancelHref} className={styles.cancel}>
           Annuler
         </Link>
@@ -58,27 +93,9 @@ export function BookForm({ mode, initial, bookId, readingId, cancelHref, drawnCo
   );
 }
 
-function Fields({
-  state,
-  isCreate,
-  drawnCover,
-}: {
-  state: BookFormState;
-  isCreate: boolean;
-  drawnCover: React.ReactNode;
-}) {
-  const v = state.values;
-  const [dateMode, setDateMode] = useState<DateMode>(v.dateMode);
-  const [rating, setRating] = useState(v.rating);
-  const dateRef = useRef<HTMLInputElement>(null);
+type FieldProps = { state: BookFormState };
 
-  // Nouveau livre : date de fin proposée = aujourd'hui (calculée dans le navigateur).
-  useEffect(() => {
-    if (isCreate && dateRef.current && !dateRef.current.value) {
-      dateRef.current.value = new Date().toLocaleDateString("sv-SE");
-    }
-  }, [isCreate]);
-
+function useFieldHelpers({ state }: FieldProps) {
   const err = (field: BookFormField) =>
     state.errors[field] ? (
       <p id={`${field}-error`} className={styles.error}>
@@ -86,9 +103,19 @@ function Fields({
       </p>
     ) : null;
   const describedBy = (field: BookFormField) => (state.errors[field] ? `${field}-error` : undefined);
+  return { err, describedBy };
+}
+
+/** Le livre : titre, auteur, genre, pages (et son origine, en champs cachés). */
+function BookFields({ state, autoFocus = false }: FieldProps & { autoFocus?: boolean }) {
+  const v = state.values;
+  const { err, describedBy } = useFieldHelpers({ state });
 
   return (
     <>
+      <input type="hidden" name="isbn" value={v.isbn} />
+      <input type="hidden" name="source" value={v.source} />
+      <input type="hidden" name="sourceId" value={v.sourceId} />
       <label className={styles.field}>
         <span className={styles.label}>
           Titre <span className={styles.required}>obligatoire</span>
@@ -98,7 +125,7 @@ function Fields({
           defaultValue={v.title}
           required
           maxLength={500}
-          autoFocus={isCreate}
+          autoFocus={autoFocus}
           aria-invalid={Boolean(state.errors.title)}
           aria-describedby={describedBy("title")}
         />
@@ -111,6 +138,53 @@ function Fields({
         {err("author")}
       </label>
 
+      <label className={styles.field}>
+        <span className={styles.label}>Genre</span>
+        <select name="genre" defaultValue={v.genre}>
+          <option value="">—</option>
+          {GENRES.map((g) => (
+            <option key={g.value} value={g.value}>
+              {g.label}
+            </option>
+          ))}
+        </select>
+        {err("genre")}
+      </label>
+
+      <label className={styles.field}>
+        <span className={styles.label}>Nombre de pages</span>
+        <input
+          type="number"
+          name="pages"
+          inputMode="numeric"
+          min={1}
+          defaultValue={v.pages}
+          aria-invalid={Boolean(state.errors.pages)}
+          aria-describedby={describedBy("pages")}
+        />
+        {err("pages")}
+      </label>
+    </>
+  );
+}
+
+/** Une lecture : date de fin, format, note, coup de cœur, commentaire. */
+function ReadingFields({ state, proposeToday }: FieldProps & { proposeToday: boolean }) {
+  const v = state.values;
+  const { err, describedBy } = useFieldHelpers({ state });
+  const [dateMode, setDateMode] = useState<DateMode>(v.dateMode);
+  const [rating, setRating] = useState(v.rating);
+  const dateRef = useRef<HTMLInputElement>(null);
+
+  // Nouvelle lecture : date de fin proposée = aujourd'hui (calculée dans le navigateur).
+  useEffect(() => {
+    if (proposeToday && dateRef.current && !dateRef.current.value) {
+      dateRef.current.value = new Date().toLocaleDateString("sv-SE");
+    }
+  }, [proposeToday]);
+
+  return (
+    <>
       <fieldset className={styles.field}>
         <legend className={styles.label}>Date de fin</legend>
         <div className={styles.segmented}>
@@ -197,44 +271,11 @@ function Fields({
       </label>
 
       <label className={styles.field}>
-        <span className={styles.label}>Genre</span>
-        <select name="genre" defaultValue={v.genre}>
-          <option value="">—</option>
-          {GENRES.map((g) => (
-            <option key={g.value} value={g.value}>
-              {g.label}
-            </option>
-          ))}
-        </select>
-        {err("genre")}
-      </label>
-
-      <label className={styles.field}>
-        <span className={styles.label}>Nombre de pages</span>
-        <input
-          type="number"
-          name="pages"
-          inputMode="numeric"
-          min={1}
-          defaultValue={v.pages}
-          aria-invalid={Boolean(state.errors.pages)}
-          aria-describedby={describedBy("pages")}
-        />
-        {err("pages")}
-      </label>
-
-      <label className={styles.field}>
         <span className={styles.label}>Commentaire</span>
         <textarea name="comment" rows={4} defaultValue={v.comment} maxLength={5000} />
         {err("comment")}
       </label>
 
-      <CoverPicker
-        candidate={v.coverCandidate}
-        defaultChoice={v.coverChoice}
-        drawn={drawnCover}
-        error={state.errors.coverChoice}
-      />
     </>
   );
 }

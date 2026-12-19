@@ -25,15 +25,12 @@ async function EditForm({ params }: { params: PageProps<"/livre/[id]/modifier">[
   const book = await getBookWithReadings(id);
   if (!book) notFound();
 
-  // La lecture la plus récente ; les relectures auront leur propre écran (étape 10).
-  const reading = book.readings[0] ?? null;
-
+  // Le livre seul ; chaque lecture a son propre écran.
   return (
     <BookForm
-      mode="edit"
-      initial={valuesFromRecord(book, reading)}
+      mode="book"
+      initial={valuesFromRecord(book, null)}
       bookId={book.id}
-      readingId={reading?.id}
       cancelHref={`/livre/${book.id}`}
       drawnCover={<GeneratedCover title={book.title} author={book.author} />}
     />
