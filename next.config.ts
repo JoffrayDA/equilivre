@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.1.186"],
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    // Import d'un CSV (Mes données) : jusqu'à 4 Mo, au-delà de la limite par défaut de 1 Mo.
+    serverActions: { bodySizeLimit: "5mb" },
+  },
 };
 
 export default nextConfig;

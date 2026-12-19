@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { applyTheme, THEME_STORAGE_KEY, THEMES, type Theme } from "@/lib/theme";
 import styles from "./SettingsMenu.module.css";
 
-/** Réglages : choix du thème (mémorisé sur cet appareil) et déconnexion (passée en enfant). */
+/** Réglages : choix du thème (mémorisé sur cet appareil), mes données, et déconnexion (passée en enfant). */
 export function SettingsMenu({ children }: { children: React.ReactNode }) {
   // Lu à l'ouverture seulement : le thème est posé par un script avant l'affichage.
   const [theme, setTheme] = useState<Theme | null>(null);
@@ -56,6 +57,9 @@ export function SettingsMenu({ children }: { children: React.ReactNode }) {
             </label>
           ))}
         </fieldset>
+        <Link href="/donnees" className={styles.link}>
+          Mes données (sauvegarde, import)
+        </Link>
         <div className={styles.logout}>{children}</div>
       </div>
     </details>

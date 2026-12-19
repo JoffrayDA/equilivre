@@ -107,3 +107,16 @@ export async function getGoal(year: number) {
   if (error) throw new Error(`Lecture de l’objectif impossible : ${error.message}`);
   return data?.target ?? null;
 }
+
+/** Tout, pour l'export : chaque livre avec ses lectures, sa lecture en cours et son envie. */
+export async function getEverything() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("books")
+    .select(
+      "title, author, isbn, genre, pages, series, series_index, lent_to, readings(finished_on, finished_year, format, rating, favorite, comment), current_reads(id), wishes(kind)",
+    )
+    .order("title");
+  if (error) throw new Error(`Lecture des données impossible : ${error.message}`);
+  return data;
+}
