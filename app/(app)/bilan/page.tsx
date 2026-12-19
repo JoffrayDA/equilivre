@@ -5,9 +5,10 @@ import { Shelf } from "@/components/covers/Shelf";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { PageTitle } from "@/components/layout/PageTitle";
 import { GenreChart } from "@/components/stats/GenreChart";
+import { GoalTile } from "@/components/stats/GoalTile";
 import { MonthChart } from "@/components/stats/MonthChart";
 import { bookCountLabel } from "@/lib/books/numberWords";
-import { getBilanReadings } from "@/lib/books/queries";
+import { getBilanReadings, getGoal } from "@/lib/books/queries";
 import { bilanYears, yearStats, type YearStats } from "@/lib/stats/yearStats";
 import styles from "./page.module.css";
 
@@ -27,28 +28,31 @@ export default function BilanPage({ searchParams }: PageProps<"/bilan">) {
 async function Bilan({ searchParams }: { searchParams: PageProps<"/bilan">["searchParams"] }) {
   const raw = (await searchParams).annee;
   const readings = await getBilanReadings();
-  const years = bilanYears(readings);
-  if (years.length === 0) return <EmptyState>Le bilan apparaîtra après vos premières lectures datées.</EmptyState>;
+  const today = new Date();
+  const currentYear = today.getFullYear();
+  // L'année en cours est toujours proposée, pour pouvoir y fixer un objectif.
+  const years = [...new Set([currentYear, ...bilanYears(readings)])].sort((a, b) => b - a);
 
   const asked = Number(Array.isArray(raw) ? raw[0] : raw);
-  const year = years.includes(asked) ? asked : years[0];
+  const year = years.includes(asked) ? asked : currentYear;
   const s = yearStats(readings, year);
+  const target = await getGoal(year);
+  const showGoal = year >= currentYear || target !== null;
+
+  if (s.books === 0) {
+    return (
+      <div className={styles.bilan}>
+        <YearNav years={years} year={year} />
+        <h2 className={styles.year}>{year}</h2>
+        {showGoal ? <GoalTile year={year} done={0} target={target} today={today} /> : null}
+        <EmptyState>Le bilan apparaîtra après vos premières lectures datées de {year}.</EmptyState>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.bilan}>
-      <nav aria-label="Choisir l’année" className={styles.years}>
-        {years.map((y) => (
-          <Link
-            key={y}
-            href={`/bilan?annee=${y}`}
-            replace
-            className={styles.yearChip}
-            aria-current={y === year ? "page" : undefined}
-          >
-            {y}
-          </Link>
-        ))}
-      </nav>
+      <YearNav years={years} year={year} />
 
       <h2 className={styles.year}>{year}</h2>
 
@@ -67,13 +71,13 @@ async function Bilan({ searchParams }: { searchParams: PageProps<"/bilan">["sear
         </div>
       </div>
 
+      {showGoal ? <GoalTile year={year} done={s.books} target={target} today={today} /> : null}
+
       <section className={styles.section}>
         <h3 className={styles.heading}>Mois par mois</h3>
         <MonthChart perMonth={s.perMonth} />
         {s.monthUnknown > 0 ? (
-          <p className={styles.note}>
-            {bookCountLabel(s.monthUnknown)} sans date précise, hors graphique.
-          </p>
+          <p className={styles.note}>{bookCountLabel(s.monthUnknown)} sans date précise, hors graphique.</p>
         ) : null}
       </section>
 
@@ -122,6 +126,24 @@ async function Bilan({ searchParams }: { searchParams: PageProps<"/bilan">["sear
         </section>
       ) : null}
     </div>
+  );
+}
+
+function YearNav({ years, year }: { years: number[]; year: number }) {
+  return (
+    <nav aria-label="Choisir l’année" className={styles.years}>
+      {years.map((y) => (
+        <Link
+          key={y}
+          href={`/bilan?annee=${y}`}
+          replace
+          className={styles.yearChip}
+          aria-current={y === year ? "page" : undefined}
+        >
+          {y}
+        </Link>
+      ))}
+    </nav>
   );
 }
 

@@ -99,3 +99,11 @@ export async function getSeriesBooks(series: string) {
   if (error) throw new Error(`Lecture de la série impossible : ${error.message}`);
   return data;
 }
+
+/** Objectif de livres pour une année, ou null. */
+export async function getGoal(year: number) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("reading_goals").select("target").eq("year", year).maybeSingle();
+  if (error) throw new Error(`Lecture de l’objectif impossible : ${error.message}`);
+  return data?.target ?? null;
+}

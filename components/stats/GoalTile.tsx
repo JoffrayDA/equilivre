@@ -1,0 +1,68 @@
+import { bookCountLabel } from "@/lib/books/numberWords";
+import { fixerObjectif } from "@/lib/stats/actions";
+import { goalProgress } from "@/lib/stats/goal";
+import styles from "./GoalTile.module.css";
+
+type Props = { year: number; done: number; target: number | null; today: Date };
+
+/** Objectif de l'année : jauge, reste à lire, projection ; formulaire pour le fixer ou le changer. */
+export function GoalTile({ year, done, target, today }: Props) {
+  const g = target ? goalProgress(done, target, year, today) : null;
+
+  return (
+    <section className={styles.goal} aria-labelledby="objectif">
+      <h3 id="objectif" className={styles.heading}>
+        Objectif {year}
+      </h3>
+      {g ? (
+        <>
+          <p className={styles.count}>
+            <strong>{g.done}</strong> / {g.target} livres
+          </p>
+          <div
+            className={styles.bar}
+            role="progressbar"
+            aria-valuenow={g.percent}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`${g.percent} % de l’objectif`}
+          >
+            <span style={{ width: `${g.percent}%` }} />
+          </div>
+          <p className={styles.note}>
+            {g.remaining === 0 ? "Objectif atteint, bravo !" : `Encore ${bookCountLabel(g.remaining)}.`}
+            {g.projected !== null && g.remaining > 0
+              ? ` À ce rythme : environ ${bookCountLabel(g.projected)} au 31 décembre.`
+              : ""}
+          </p>
+        </>
+      ) : (
+        <p className={styles.note}>Combien de livres voulez-vous lire cette année ?</p>
+      )}
+
+      <details className={styles.edit} open={!g}>
+        {g ? <summary>Changer l’objectif</summary> : null}
+        <form action={fixerObjectif} className={styles.form}>
+          <input type="hidden" name="year" value={year} />
+          <label className={styles.label}>
+            <input
+              type="number"
+              name="target"
+              inputMode="numeric"
+              min={1}
+              max={1000}
+              defaultValue={target ?? ""}
+              placeholder="20"
+              className={styles.input}
+            />
+            <span>livres</span>
+          </label>
+          <button type="submit" className={styles.button}>
+            {g ? "Enregistrer" : "Fixer l’objectif"}
+          </button>
+        </form>
+        {g ? <p className={styles.hint}>Videz le champ pour retirer l’objectif.</p> : null}
+      </details>
+    </section>
+  );
+}
