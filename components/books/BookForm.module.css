@@ -216,3 +216,34 @@
   font-size: var(--text-lg);
   cursor: pointer;
 }
+
+/* Série : nom + numéro du tome sur une ligne */
+.seriesRow {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+
+.seriesName {
+  flex: 1;
+  min-width: 0;
+}
+
+.seriesName input {
+  width: 100%;
+}
+
+.seriesIndex {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.seriesIndex input {
+  width: 4.5rem;
+  text-align: center;
+}
+
+summary.label {
+  cursor: pointer;
+}

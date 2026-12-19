@@ -36,7 +36,7 @@ export async function getLibraryBooks() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("books")
-    .select("id, title, author, cover_url, genre, readings!inner(finished_on, finished_year, rating, favorite, format, created_at)");
+    .select("id, title, author, cover_url, genre, series, series_index, readings!inner(finished_on, finished_year, rating, favorite, format, created_at)");
   if (error) throw new Error(`Lecture de la bibliothèque impossible : ${error.message}`);
   return data;
 }
@@ -84,5 +84,18 @@ export async function getCurrentReads() {
     .order("started_on", { ascending: false })
     .order("created_at", { ascending: false });
   if (error) throw new Error(`Lecture des livres en cours impossible : ${error.message}`);
+  return data;
+}
+
+/** Les livres d'une même série, par numéro de tome. */
+export async function getSeriesBooks(series: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("books")
+    .select("id, title, series_index")
+    .eq("series", series)
+    .order("series_index", { ascending: true, nullsFirst: false })
+    .order("title");
+  if (error) throw new Error(`Lecture de la série impossible : ${error.message}`);
   return data;
 }

@@ -201,6 +201,37 @@ function BookFields({
         {err("genre")}
       </label>
 
+      <details className={styles.field} open={Boolean(v.series || state.errors.series || state.errors.seriesIndex)}>
+        <summary className={styles.label}>Série (facultatif)</summary>
+        <div className={styles.seriesRow}>
+          <label className={styles.seriesName}>
+            <span className="visually-hidden">Nom de la série</span>
+            <input
+              name="series"
+              defaultValue={v.series}
+              maxLength={300}
+              placeholder="Nom de la série"
+              autoComplete="off"
+              aria-invalid={Boolean(state.errors.series)}
+              aria-describedby={describedBy("series")}
+            />
+          </label>
+          <label className={styles.seriesIndex}>
+            <span>Tome</span>
+            <input
+              name="seriesIndex"
+              inputMode="decimal"
+              defaultValue={v.seriesIndex}
+              placeholder="1"
+              aria-invalid={Boolean(state.errors.seriesIndex)}
+              aria-describedby={describedBy("seriesIndex")}
+            />
+          </label>
+        </div>
+        {err("series")}
+        {err("seriesIndex")}
+      </details>
+
       {askPages ? (
         <label className={styles.field}>
           <span className={styles.label}>Nombre de pages</span>

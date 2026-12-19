@@ -1,6 +1,7 @@
 import { EMPTY_BOOK_FORM, type BookFormValues } from "./form";
 import { GENRES } from "./labels";
 import type { SearchResult } from "./search";
+import { guessSeries } from "./series";
 
 /** Paramètres d'URL qui ouvrent le formulaire prérempli avec un résultat de recherche. */
 export function prefillQuery(result: SearchResult): string {
@@ -23,9 +24,13 @@ export function valuesFromQuery(query: Query): BookFormValues {
   };
   const cover = get("couverture");
   const genre = get("genre");
+  const title = get("titre").slice(0, 500);
+  const guessed = guessSeries(title);
   return {
     ...EMPTY_BOOK_FORM,
-    title: get("titre").slice(0, 500),
+    title,
+    series: guessed?.series ?? "",
+    seriesIndex: guessed ? String(guessed.index) : "",
     author: get("auteur").slice(0, 300),
     pages: /^\d{1,5}$/.test(get("pages")) ? get("pages") : "",
     genre: GENRES.some((g) => g.value === genre) ? genre : "",

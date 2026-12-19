@@ -52,3 +52,24 @@ describe("parseLibraryParams", () => {
     expect(hasFilters(parseLibraryParams({ q: "x" }))).toBe(true);
   });
 });
+
+describe("séries", () => {
+  const book = (id: string, title: string, series: string | null, series_index: number | null): LibraryBook => ({
+    id, title, author: null, cover_url: null, genre: null, series, series_index,
+    readings: [reading({ finished_year: 2025 })],
+  });
+  const books = [
+    book("a", "Ravage", null, null),
+    book("b", "Les Misérables II", "Les Misérables", 2),
+    book("c", "Dune", "Dune", 1),
+    book("d", "Les Misérables I", "Les Misérables", 1),
+  ];
+
+  it("trie par série puis par tome, hors série en dernier", () => {
+    expect(filterLibrary(books, parseLibraryParams({ tri: "serie" })).map((b) => b.id)).toEqual(["c", "d", "b", "a"]);
+  });
+
+  it("la recherche trouve aussi le nom de la série", () => {
+    expect(filterLibrary(books, parseLibraryParams({ q: "miserables" })).map((b) => b.id).sort()).toEqual(["b", "d"]);
+  });
+});

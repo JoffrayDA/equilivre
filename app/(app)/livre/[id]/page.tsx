@@ -8,7 +8,8 @@ import { CurrentReadPanel } from "@/components/books/CurrentReadPanel";
 import { DeleteBookButton } from "@/components/books/DeleteBookButton";
 import { finishedLabel } from "@/lib/books/display";
 import { formatLabel, genreLabel } from "@/lib/books/labels";
-import { getBookWithReadings } from "@/lib/books/queries";
+import { getBookWithReadings, getSeriesBooks } from "@/lib/books/queries";
+import { tomeLabel } from "@/lib/books/series";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = { title: "Fiche du livre" };
@@ -27,6 +28,7 @@ async function Fiche({ params }: { params: PageProps<"/livre/[id]">["params"] })
   if (!book) notFound();
 
   const favorite = book.readings.some((r) => r.favorite);
+  const seriesBooks = book.series ? await getSeriesBooks(book.series) : [];
   const details = [
     ["Genre", genreLabel(book.genre)],
     ["Pages", book.pages?.toLocaleString("fr-FR")],
@@ -44,6 +46,12 @@ async function Fiche({ params }: { params: PageProps<"/livre/[id]">["params"] })
       <header className={styles.header}>
         <h1 className={styles.title}>{book.title}</h1>
         {book.author ? <p className={styles.author}>{book.author}</p> : null}
+        {book.series ? (
+          <p className={styles.series}>
+            {book.series}
+            {book.series_index ? `, ${tomeLabel(book.series_index)}` : ""}
+          </p>
+        ) : null}
         {favorite ? <p className={styles.favorite}>Coup de cœur</p> : null}
       </header>
 
@@ -56,6 +64,28 @@ async function Fiche({ params }: { params: PageProps<"/livre/[id]">["params"] })
             </div>
           ))}
         </dl>
+      ) : null}
+
+      {seriesBooks.length > 1 ? (
+        <nav className={styles.seriesList} aria-label={`Série ${book.series}`}>
+          <ol>
+            {seriesBooks.map((b) => (
+              <li key={b.id}>
+                {b.id === book.id ? (
+                  <span aria-current="page">
+                    {b.series_index ? `${b.series_index.toLocaleString("fr-FR")}. ` : ""}
+                    {b.title}
+                  </span>
+                ) : (
+                  <Link href={`/livre/${b.id}`}>
+                    {b.series_index ? `${b.series_index.toLocaleString("fr-FR")}. ` : ""}
+                    {b.title}
+                  </Link>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
       ) : null}
 
       <CurrentReadPanel bookId={book.id} pages={book.pages} current={book.current_reads[0] ?? null} />

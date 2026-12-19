@@ -1,7 +1,7 @@
 import { FORMATS, GENRES } from "./labels";
 import { lastName, simplify } from "./search";
 
-export type LibrarySort = "date" | "note" | "auteur";
+export type LibrarySort = "date" | "note" | "auteur" | "serie";
 
 export type LibraryParams = {
   q: string;
@@ -26,6 +26,8 @@ export type LibraryBook = {
   author: string | null;
   cover_url: string | null;
   genre: string | null;
+  series?: string | null;
+  series_index?: number | null;
   readings: LibraryReading[];
 };
 
@@ -33,6 +35,7 @@ export const LIBRARY_SORTS: ReadonlyArray<{ value: LibrarySort; label: string }>
   { value: "date", label: "Date de lecture" },
   { value: "note", label: "Note" },
   { value: "auteur", label: "Auteur" },
+  { value: "serie", label: "Série" },
 ];
 
 type Query = Record<string, string | string[] | undefined>;
@@ -79,7 +82,7 @@ export function filterLibrary(books: readonly LibraryBook[], p: LibraryParams): 
   const words = p.q.split(/\s+/).map(simplify).filter(Boolean);
 
   const kept = books.filter((book) => {
-    const haystack = simplify(`${book.title} ${book.author ?? ""}`);
+    const haystack = simplify(`${book.title} ${book.author ?? ""} ${book.series ?? ""}`);
     if (!words.every((w) => haystack.includes(w))) return false;
     if (p.genre && book.genre !== p.genre) return false;
     if (p.format && !book.readings.some((r) => r.format === p.format)) return false;
@@ -95,6 +98,16 @@ export function filterLibrary(books: readonly LibraryBook[], p: LibraryParams): 
       // Sans auteur : en fin de liste.
       if (!a.author !== !b.author) return a.author ? -1 : 1;
       return collator.compare(lastName(a.author), lastName(b.author)) || collator.compare(a.title, b.title);
+    },
+    serie: (a: LibraryBook, b: LibraryBook) => {
+      // Séries par nom puis par tome ; les livres hors série ensuite, par date.
+      if (!a.series !== !b.series) return a.series ? -1 : 1;
+      if (!a.series || !b.series) return byDate(a, b);
+      return (
+        collator.compare(a.series, b.series) ||
+        (a.series_index ?? Infinity) - (b.series_index ?? Infinity) ||
+        collator.compare(a.title, b.title)
+      );
     },
   }[p.tri];
 

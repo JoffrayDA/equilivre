@@ -17,6 +17,9 @@ export type BookFormValues = {
   author: string;
   genre: string;
   pages: string;
+  /** Série et numéro du tome (facultatifs). */
+  series: string;
+  seriesIndex: string;
   /** Image trouvée (recherche ou ISBN), proposée à côté de la couverture dessinée. */
   coverCandidate: string;
   /** Couverture retenue : dessinée par défaut. */
@@ -47,6 +50,8 @@ export type ParsedBook = {
     author: string | null;
     genre: Genre | null;
     pages: number | null;
+    series: string | null;
+    series_index: number | null;
     cover_url: string | null;
     isbn: string | null;
     source: BookSource;
@@ -67,6 +72,8 @@ export const EMPTY_BOOK_FORM: BookFormValues = {
   author: "",
   genre: "",
   pages: "",
+  series: "",
+  seriesIndex: "",
   coverCandidate: "",
   coverChoice: "dessinee",
   readingStatus: "lu",
@@ -96,6 +103,8 @@ export function valuesFromFormData(fd: FormData): BookFormValues {
     author: text("author"),
     genre: text("genre"),
     pages: text("pages"),
+    series: text("series"),
+    seriesIndex: text("seriesIndex"),
     coverCandidate: text("coverCandidate"),
     coverChoice: text("coverChoice") === "image" ? "image" : "dessinee",
     readingStatus: text("readingStatus") === "en_cours" ? "en_cours" : "lu",
@@ -126,6 +135,8 @@ export function valuesFromRecord(book: BookRow, reading: ReadingRow | null): Boo
     author: book.author ?? "",
     genre: book.genre ?? "",
     pages: book.pages?.toString() ?? "",
+    series: book.series ?? "",
+    seriesIndex: book.series_index?.toString() ?? "",
     // Image enregistrée, sinon celle d'Open Library pour cet ISBN (proposée si elle existe).
     coverCandidate: book.cover_url ?? openLibraryIsbnCover(book.isbn) ?? "",
     coverChoice: book.cover_url ? "image" : "dessinee",
@@ -189,6 +200,19 @@ export function parseBookPart(values: BookFormValues): Parsed<ParsedBook["book"]
     }
   }
 
+  const series = orNull(values.series);
+  if (series && series.length > 300) errors.series = "Le nom de la série est trop long.";
+  let seriesIndex: number | null = null;
+  const rawIndex = clean(values.seriesIndex).replace(",", ".");
+  if (rawIndex) {
+    seriesIndex = Number(rawIndex);
+    if (!/^\d{1,4}(\.\d)?$/.test(rawIndex) || seriesIndex <= 0) {
+      errors.seriesIndex = "Indiquez un numéro de tome (ex. 2 ou 2,5).";
+    } else if (!series) {
+      errors.seriesIndex = "Indiquez aussi le nom de la série.";
+    }
+  }
+
   // cover_url vide = couverture dessinée ; rempli seulement si l'image est choisie.
   const coverUrl = values.coverChoice === "image" ? orNull(values.coverCandidate) : null;
   if (values.coverChoice === "image") {
@@ -212,6 +236,8 @@ export function parseBookPart(values: BookFormValues): Parsed<ParsedBook["book"]
       author,
       genre: genre as Genre | null,
       pages,
+      series,
+      series_index: series ? seriesIndex : null,
       cover_url: coverUrl,
       isbn: normalizeIsbn(values.isbn),
       source,
