@@ -55,6 +55,8 @@ function redirectKeepingCookies(target: URL, from: NextResponse) {
 }
 
 export const config = {
-  // Tout sauf les fichiers statiques et images.
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  // Tout sauf les fichiers statiques, les images et le manifest (l'installation doit marcher sans connexion).
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|icons/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+  ],
 };

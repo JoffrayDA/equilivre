@@ -13,6 +13,10 @@ const garamond = EB_Garamond({
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s · ${APP_NAME}` },
   description: APP_TAGLINE,
+  applicationName: APP_NAME,
+  icons: { icon: "/favicon.ico", apple: "/icons/apple-touch-icon.png" },
+  // iPhone : ouverture en plein écran depuis l'écran d'accueil.
+  appleWebApp: { capable: true, title: APP_NAME, statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
