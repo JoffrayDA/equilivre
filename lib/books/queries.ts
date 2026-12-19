@@ -31,12 +31,14 @@ export async function getReadingsWithBooks() {
   return data;
 }
 
-/** Ma bibliothèque : les livres ayant au moins une lecture, avec leurs lectures. */
+/** Tous les livres avec leurs lectures, leur lecture en cours et leur envie (la page trie et filtre). */
 export async function getLibraryBooks() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("books")
-    .select("id, title, author, cover_url, genre, cover_motif, series, series_index, lent_to, readings!inner(finished_on, finished_year, rating, favorite, format, created_at)");
+    .select(
+      "id, title, author, cover_url, genre, cover_motif, series, series_index, lent_to, created_at, readings(finished_on, finished_year, rating, favorite, format, created_at), current_reads(started_on), wishes(kind)",
+    );
   if (error) throw new Error(`Lecture de la bibliothèque impossible : ${error.message}`);
   return data;
 }

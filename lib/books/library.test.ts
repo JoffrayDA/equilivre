@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { filterLibrary, hasFilters, parseLibraryParams, type LibraryBook, type LibraryReading } from "@/lib/books/library";
+import {
+  bookState,
+  filterLibrary,
+  groupLibrary,
+  hasFilters,
+  inLibrary,
+  libraryHref,
+  parseLibraryParams,
+  statusCounts,
+  type LibraryBook,
+  type LibraryReading,
+} from "@/lib/books/library";
 
 const reading = (over: Partial<LibraryReading>): LibraryReading => ({
   finished_on: null, finished_year: null, rating: null, favorite: false, format: null, created_at: "2026-01-01T00:00:00Z", ...over,
@@ -46,7 +57,7 @@ describe("filterLibrary", () => {
 describe("parseLibraryParams", () => {
   it("ignore les valeurs inconnues", () => {
     expect(parseLibraryParams({ genre: "horreur", format: "vinyle", tri: "prix", coeur: "oui" })).toEqual({
-      q: "", genre: "", format: "", coeur: false, pretes: false, tri: "date",
+      q: "", statut: "", genre: "", format: "", coeur: false, tri: "date",
     });
     expect(hasFilters(parseLibraryParams({ tri: "note" }))).toBe(false);
     expect(hasFilters(parseLibraryParams({ q: "x" }))).toBe(true);
@@ -75,9 +86,71 @@ describe("séries", () => {
 });
 
 describe("prêts", () => {
-  it("filtre les livres prêtés", () => {
+  it("onglet Prêtés (et ancien lien ?pretes=1)", () => {
     const lent: LibraryBook = { ...BOOKS[0], id: "prete", lent_to: "Paul" };
-    expect(filterLibrary([...BOOKS, lent], parseLibraryParams({ pretes: "1" })).map((b) => b.id)).toEqual(["prete"]);
-    expect(hasFilters(parseLibraryParams({ pretes: "1" }))).toBe(true);
+    expect(filterLibrary([...BOOKS, lent], parseLibraryParams({ statut: "pretes" })).map((b) => b.id)).toEqual(["prete"]);
+    expect(parseLibraryParams({ pretes: "1" }).statut).toBe("pretes");
+  });
+});
+
+describe("lu, en cours, pas encore lu", () => {
+  const pile: LibraryBook = {
+    id: "pile", title: "Germinal", author: "Émile Zola", cover_url: null, genre: "classique",
+    created_at: "2026-02-01T00:00:00Z", readings: [], wishes: { kind: "pile" },
+  };
+  const courant: LibraryBook = {
+    id: "courant", title: "Dune", author: "Frank Herbert", cover_url: null, genre: "science-fiction",
+    readings: [], current_reads: { started_on: "2026-12-01" },
+  };
+  const aAcheter: LibraryBook = {
+    id: "achat", title: "Ubik", author: "Philip K. Dick", cover_url: null, genre: null,
+    readings: [], wishes: { kind: "acheter" },
+  };
+  // Lu (emprunté) et sur la liste d'achat : reste dans la bibliothèque.
+  const luAAcheter: LibraryBook = { ...BOOKS[1], id: "lu-achat", wishes: { kind: "acheter" } };
+  const all = [...BOOKS, pile, courant, aAcheter, luAAcheter];
+
+  it("la liste d'achat seule n'est pas dans la bibliothèque", () => {
+    expect(all.filter(inLibrary).map((b) => b.id)).not.toContain("achat");
+    expect(all.filter(inLibrary).map((b) => b.id)).toContain("lu-achat");
+  });
+
+  it("état de chaque livre", () => {
+    expect([bookState(pile), bookState(courant), bookState(BOOKS[0])]).toEqual(["pile", "en_cours", "lu"]);
+  });
+
+  it("onglets et leurs nombres", () => {
+    const books = all.filter(inLibrary);
+    expect(statusCounts(books)).toEqual({ "": 7, lus: 5, pile: 1, en_cours: 1, pretes: 0 });
+    expect(filterLibrary(books, parseLibraryParams({ statut: "pile" })).map((b) => b.id)).toEqual(["pile"]);
+    expect(filterLibrary(books, parseLibraryParams({ statut: "en_cours" })).map((b) => b.id)).toEqual(["courant"]);
+  });
+
+  it("rangement par année : en cours, années récentes d'abord, date inconnue, pas encore lus", () => {
+    const books = all.filter(inLibrary);
+    const groups = groupLibrary(filterLibrary(books, parseLibraryParams({})), "date");
+    expect(groups.map((g) => [g.label, g.books.map((b) => b.id)])).toEqual([
+      ["En cours", ["courant"]],
+      ["2026", ["barjavel"]],
+      ["2025", ["gaude", "lu-achat"]],
+      ["2023", ["gary"]],
+      ["Date inconnue", ["anonyme"]],
+      ["Pas encore lus", ["pile"]],
+    ]);
+  });
+
+  it("rangement par genre, sans genre à la fin ; autres tris : une seule étagère", () => {
+    const groups = groupLibrary(filterLibrary(BOOKS, parseLibraryParams({ tri: "genre" })), "genre");
+    expect(groups.map((g) => g.label)).toEqual(["Biographie & mémoires", "Roman", "Science-fiction", "Sans genre"]);
+    expect(groupLibrary(filterLibrary(BOOKS, parseLibraryParams({ tri: "titre" })), "titre")).toHaveLength(1);
+    expect(groupLibrary([], "titre")).toEqual([]);
+  });
+});
+
+describe("libraryHref", () => {
+  it("garde les réglages, omet les valeurs par défaut", () => {
+    const p = parseLibraryParams({ q: "zola", tri: "note" });
+    expect(libraryHref(p, { statut: "pile" })).toBe("/?q=zola&statut=pile&tri=note");
+    expect(libraryHref(parseLibraryParams({}))).toBe("/");
   });
 });

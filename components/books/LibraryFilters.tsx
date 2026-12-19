@@ -7,13 +7,14 @@ import { LIBRARY_SORTS } from "@/lib/books/library";
 import { FORMATS, GENRES } from "@/lib/books/labels";
 import styles from "./LibraryFilters.module.css";
 
-/** Recherche, filtres et tri ; appliqués dès qu'ils changent, gardés dans l'URL. */
+/** Recherche, filtres et tri ; appliqués dès qu'ils changent, gardés dans l'URL (onglet compris). */
 export function LibraryFilters({ params }: { params: LibraryParams }) {
   const formRef = useRef<HTMLFormElement>(null);
   const submit = () => formRef.current?.requestSubmit();
 
   return (
-    <Form ref={formRef} action="/bibliotheque" replace className={styles.filters} role="search">
+    <Form ref={formRef} action="/" replace className={styles.filters} role="search">
+      {params.statut ? <input type="hidden" name="statut" value={params.statut} /> : null}
       <label className="visually-hidden" htmlFor="biblio-q">
         Chercher un titre ou un auteur
       </label>
@@ -57,10 +58,6 @@ export function LibraryFilters({ params }: { params: LibraryParams }) {
         <label className={styles.check}>
           <input type="checkbox" name="coeur" value="1" defaultChecked={params.coeur} onChange={submit} />
           <span>Coups de cœur</span>
-        </label>
-        <label className={styles.check}>
-          <input type="checkbox" name="pretes" value="1" defaultChecked={params.pretes} onChange={submit} />
-          <span>Prêtés</span>
         </label>
         <label className={styles.select}>
           <span className={styles.sortLabel}>Trier par</span>
