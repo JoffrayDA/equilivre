@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { LogoutButton } from "@/components/auth/LogoutButton";
 import { Shelf } from "@/components/covers/Shelf";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { PageTitle } from "@/components/layout/PageTitle";
@@ -21,8 +20,6 @@ export default function BilanPage({ searchParams }: PageProps<"/bilan">) {
       <Suspense fallback={<p className={styles.muted}>Calcul du bilan…</p>}>
         <Bilan searchParams={searchParams} />
       </Suspense>
-      {/* Provisoire : rejoindra le menu des réglages (étape 15). */}
-      <LogoutButton />
     </>
   );
 }

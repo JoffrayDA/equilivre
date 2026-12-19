@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
-import { EB_Garamond } from "next/font/google";
+import { EB_Garamond, Manrope } from "next/font/google";
 import { APP_NAME, APP_TAGLINE } from "@/lib/app";
+import { THEME_COLORS, THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 const garamond = EB_Garamond({
@@ -8,6 +9,14 @@ const garamond = EB_Garamond({
   style: ["normal", "italic"],
   variable: "--font-garamond",
   display: "swap",
+});
+
+// Thème Moderne seulement : pas de préchargement pour le thème clair.
+const manrope = Manrope({
+  subsets: ["latin"],
+  variable: "--font-manrope",
+  display: "swap",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -20,13 +29,20 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f5e9d6",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.creme },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.moderne },
+  ],
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr" data-theme="creme" className={garamond.variable}>
+    // Le thème est posé par le script avant l'affichage : l'attribut peut différer du rendu serveur.
+    <html lang="fr" data-theme="creme" className={`${garamond.variable} ${manrope.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

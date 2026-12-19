@@ -39,7 +39,12 @@ async function Years() {
         <section key={year ?? "inconnue"} aria-labelledby={`annee-${year ?? "inconnue"}`}>
           <h2 id={`annee-${year ?? "inconnue"}`} className={styles.heading}>
             <span className={styles.year}>{year ?? "Date inconnue"}</span>{" "}
-            <span className={styles.count}>{bookCountLabel(items.length)}</span>
+            <span className={styles.count}>
+              <span className="theme-words">{bookCountLabel(items.length)}</span>
+              <span className="theme-digits">
+                {items.length} {items.length > 1 ? "livres" : "livre"}
+              </span>
+            </span>
           </h2>
           <Shelf
             books={items.map((r) => ({

@@ -21,9 +21,14 @@
 
 .year {
   font-family: var(--font-display);
-  font-size: var(--text-year);
+  font-size: var(--text-year-hero);
+  letter-spacing: -0.02em;
   font-weight: var(--font-weight-title);
   line-height: 1;
+}
+
+:global([data-theme="moderne"]) .heading {
+  justify-content: space-between;
 }
 
 .count {

@@ -1,7 +1,7 @@
 /*
  * Jetons de design. Toute couleur, police, taille ou ombre passe par ici.
  * Thème « Papier crème » (clair) = valeurs par défaut.
- * Le thème « Moderne » (sombre) redéfinira ces mêmes variables à l'étape 15.
+ * Le thème « Moderne » (sombre) redéfinit ces mêmes variables plus bas.
  */
 
 :root,
@@ -17,6 +17,7 @@
   --color-accent-contrast: #f5e9d6;
   --color-border: #d8c19c;
   --color-focus: #7b2c22;
+  --color-chart: #7b2c22;
 
   /* Étagères et marque-page (étape 3) */
   --color-wood: #8b5a35;
@@ -61,6 +62,8 @@
   /* Polices */
   --font-body: var(--font-garamond), "EB Garamond", Georgia, serif;
   --font-display: var(--font-garamond), "EB Garamond", Georgia, serif;
+  /* Couvertures dessinées : toujours EB Garamond (l'ajustement des titres est mesuré sur elle) */
+  --font-cover: var(--font-garamond), "EB Garamond", Georgia, serif;
   --font-weight-title: 600;
   --font-style-page-title: italic;
 
@@ -71,6 +74,7 @@
   --text-nav: 0.875rem;
   --text-brand: 1.5rem;
   --text-year: 1.875rem;
+  --text-year-hero: 1.875rem; /* année des étagères (Mes années) */
   --text-page-title: 2.5rem;
 
   /* Espacements */
@@ -92,4 +96,64 @@
   --page-gutter: 1.5rem;
   --header-height: 4.5rem;
   --nav-height: 4.5rem;
+}
+
+/*
+ * Thème « Moderne et épuré » (sombre) : fond noir, Manrope, grande année,
+ * couvertures en aplats vifs, sans étagère, cœur au lieu du marque-page.
+ */
+[data-theme="moderne"] {
+  color-scheme: dark;
+
+  --color-bg: #0e0e10;
+  --color-surface: #1c1c20;
+  --color-text: #ffffff;
+  --color-text-muted: #9d9da3;
+  --color-accent: #ffffff;
+  --color-accent-contrast: #0e0e10;
+  --color-border: #2e2e34;
+  --color-focus: #ffffff;
+  --color-chart: #ff6b45;
+  --color-bookmark: #ff4d5a;
+
+  --cover-1-bg: #ff6b45; --cover-1-ink: #3a0f00; --cover-1-motif: #3a0f00; --cover-1-motif-2: #a8391d;
+  --cover-2-bg: #0f7a6a; --cover-2-ink: #c4f2df; --cover-2-motif: #c4f2df; --cover-2-motif-2: #5fb8a4;
+  --cover-3-bg: #f1f1ef; --cover-3-ink: #111114; --cover-3-motif: #111114; --cover-3-motif-2: #8a8a90;
+  --cover-4-bg: #ffbe2e; --cover-4-ink: #3a2400; --cover-4-motif: #3a2400; --cover-4-motif-2: #7a5410;
+  --cover-5-bg: #2747ee; --cover-5-ink: #e3e8ff; --cover-5-motif: #e3e8ff; --cover-5-motif-2: #8ea0ff;
+  --cover-6-bg: #0d3a5f; --cover-6-ink: #7fd4ff; --cover-6-motif: #7fd4ff; --cover-6-motif-2: #2f77a6;
+  --cover-7-bg: #5b2bdc; --cover-7-ink: #ffe07a; --cover-7-motif: #ffe07a; --cover-7-motif-2: #9a7bff;
+  --cover-8-bg: #d7dee6; --cover-8-ink: #1d3a4a; --cover-8-motif: #1d3a4a; --cover-8-motif-2: #6d8696;
+  --cover-9-bg: #c8193c; --cover-9-ink: #ffd6dd; --cover-9-motif: #ffd6dd; --cover-9-motif-2: #ff8aa0;
+
+  --cover-radius: 6px;
+  --cover-spine: transparent;
+  --shadow-book: none;
+  --shadow-nav: 0 -1px 0 var(--color-border);
+
+  --logo-1: #ffbe2e;
+  --logo-2: #ff6b45;
+  --logo-3: #e8323c;
+  --logo-4: #ffffff;
+
+  --font-body: var(--font-manrope), "Manrope", system-ui, sans-serif;
+  --font-display: var(--font-manrope), "Manrope", system-ui, sans-serif;
+  --font-weight-title: 800;
+  --font-style-page-title: normal;
+
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-brand: 1.375rem;
+  --text-year: 1.75rem;
+  --text-year-hero: 4.5rem;
+  --text-page-title: 2.25rem;
+
+  --radius-sm: 8px;
+}
+
+/* Nombres : en toutes lettres (Papier crème) ou en chiffres (Moderne). */
+[data-theme="moderne"] .theme-words,
+:root:not([data-theme="moderne"]) .theme-digits {
+  display: none;
 }
