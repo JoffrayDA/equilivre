@@ -30,3 +30,13 @@ export async function getReadingsWithBooks() {
   if (error) throw new Error(`Lecture des lectures impossible : ${error.message}`);
   return data;
 }
+
+/** Ma bibliothèque : les livres ayant au moins une lecture, avec leurs lectures. */
+export async function getLibraryBooks() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("books")
+    .select("id, title, author, cover_url, genre, readings!inner(finished_on, finished_year, rating, favorite, format, created_at)");
+  if (error) throw new Error(`Lecture de la bibliothèque impossible : ${error.message}`);
+  return data;
+}
