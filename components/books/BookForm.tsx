@@ -77,7 +77,9 @@ export function BookForm({ mode, initial, bookId, readingId, wishId, cancelHref,
       {bookId ? <input type="hidden" name="bookId" value={bookId} /> : null}
       {readingId ? <input type="hidden" name="readingId" value={readingId} /> : null}
       {wishId ? <input type="hidden" name="wishId" value={wishId} /> : null}
-      {hasBook ? <BookFields state={state} autoFocus={mode === "create" || mode === "wish"} /> : null}
+      {hasBook ? (
+        <BookFields state={state} autoFocus={mode === "create" || mode === "wish"} askPages={mode !== "wish"} />
+      ) : null}
       {hasReading ? <ReadingFields state={state} proposeToday={!readingId} /> : null}
       {mode === "wish" ? <WishFields state={state} /> : null}
       {hasBook ? (
@@ -138,8 +140,15 @@ function useFieldHelpers({ state }: FieldProps) {
   return { err, describedBy };
 }
 
-/** Le livre : titre, auteur, genre, pages (et son origine, en champs cachés). */
-function BookFields({ state, autoFocus = false }: FieldProps & { autoFocus?: boolean }) {
+/**
+ * Le livre : titre, auteur, genre, pages (et son origine, en champs cachés).
+ * Pour une envie, on n'a pas le livre en main : pas de champ pages (la valeur trouvée en recherche est gardée).
+ */
+function BookFields({
+  state,
+  autoFocus = false,
+  askPages = true,
+}: FieldProps & { autoFocus?: boolean; askPages?: boolean }) {
   const v = state.values;
   const { err, describedBy } = useFieldHelpers({ state });
 
@@ -183,19 +192,23 @@ function BookFields({ state, autoFocus = false }: FieldProps & { autoFocus?: boo
         {err("genre")}
       </label>
 
-      <label className={styles.field}>
-        <span className={styles.label}>Nombre de pages</span>
-        <input
-          type="number"
-          name="pages"
-          inputMode="numeric"
-          min={1}
-          defaultValue={v.pages}
-          aria-invalid={Boolean(state.errors.pages)}
-          aria-describedby={describedBy("pages")}
-        />
-        {err("pages")}
-      </label>
+      {askPages ? (
+        <label className={styles.field}>
+          <span className={styles.label}>Nombre de pages</span>
+          <input
+            type="number"
+            name="pages"
+            inputMode="numeric"
+            min={1}
+            defaultValue={v.pages}
+            aria-invalid={Boolean(state.errors.pages)}
+            aria-describedby={describedBy("pages")}
+          />
+          {err("pages")}
+        </label>
+      ) : (
+        <input type="hidden" name="pages" value={v.pages} />
+      )}
     </>
   );
 }
