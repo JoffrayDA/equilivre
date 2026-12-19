@@ -1,0 +1,81 @@
+.section {
+  margin-bottom: 2.5rem;
+}
+
+.heading {
+  margin-bottom: var(--space-4);
+  font-family: var(--font-display);
+  font-size: var(--text-year);
+  font-weight: var(--font-weight-title);
+  line-height: 1;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  color: inherit;
+}
+
+/* Couverture réduite, mêmes proportions que sur l'étagère */
+.cover {
+  flex: none;
+  display: flex;
+  justify-content: center;
+  width: 7rem;
+  zoom: 0.6;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  flex: 1;
+}
+
+.title {
+  font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.author {
+  font-style: italic;
+  color: var(--color-text-muted);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.bar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-border);
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-chart);
+}
+
+.page {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}

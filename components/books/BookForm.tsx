@@ -10,7 +10,7 @@ import {
   modifierLivre,
   type BookFormState,
 } from "@/lib/books/actions";
-import type { BookFormField, BookFormValues, DateMode } from "@/lib/books/form";
+import type { BookFormField, BookFormValues, DateMode, ReadingStatus } from "@/lib/books/form";
 import { FORMATS, GENRES } from "@/lib/books/labels";
 import { CoverPicker } from "./CoverPicker";
 import styles from "./BookForm.module.css";
@@ -47,6 +47,11 @@ const WISH_KINDS = [
   { value: "acheter", label: "À acheter" },
 ] as const;
 
+const READING_STATUSES: ReadonlyArray<{ value: ReadingStatus; label: string }> = [
+  { value: "lu", label: "Déjà lu" },
+  { value: "en_cours", label: "En cours" },
+];
+
 const DATE_MODES: ReadonlyArray<{ value: DateMode; label: string }> = [
   { value: "complete", label: "Date" },
   { value: "annee", label: "Année seule" },
@@ -80,7 +85,11 @@ export function BookForm({ mode, initial, bookId, readingId, wishId, cancelHref,
       {hasBook ? (
         <BookFields state={state} autoFocus={mode === "create" || mode === "wish"} askPages={mode !== "wish"} />
       ) : null}
-      {hasReading ? <ReadingFields state={state} proposeToday={!readingId} /> : null}
+      {mode === "create" ? (
+        <StatusAndReading state={state} />
+      ) : hasReading ? (
+        <ReadingFields state={state} proposeToday={!readingId} />
+      ) : null}
       {mode === "wish" ? <WishFields state={state} /> : null}
       {hasBook ? (
         <CoverPicker
@@ -241,6 +250,33 @@ function WishFields({ state }: FieldProps) {
         />
         {err("wishNote")}
       </label>
+    </>
+  );
+}
+
+/** Ajout d'un livre : « Déjà lu » (avec sa lecture) ou « En cours » (rien d'autre à remplir). */
+function StatusAndReading({ state }: FieldProps) {
+  const [status, setStatus] = useState<ReadingStatus>(state.values.readingStatus);
+  return (
+    <>
+      <fieldset className={styles.field}>
+        <legend className={styles.label}>Ce livre</legend>
+        <div className={styles.segmented}>
+          {READING_STATUSES.map((s) => (
+            <label key={s.value}>
+              <input
+                type="radio"
+                name="readingStatus"
+                value={s.value}
+                checked={status === s.value}
+                onChange={() => setStatus(s.value)}
+              />
+              <span>{s.label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {status === "lu" ? <ReadingFields state={state} proposeToday /> : null}
     </>
   );
 }

@@ -5,7 +5,7 @@ import { DeleteWishButton } from "@/components/books/DeleteBookButton";
 import { BookCover } from "@/components/covers/BookCover";
 import { GeneratedCover } from "@/components/covers/GeneratedCover";
 import { PageTitle } from "@/components/layout/PageTitle";
-import { envieAchetee } from "@/lib/books/actions";
+import { commencerLecture, envieAchetee } from "@/lib/books/actions";
 import { getWishes } from "@/lib/books/queries";
 import styles from "./page.module.css";
 
@@ -61,6 +61,15 @@ async function Wishes() {
                   <Link href={`/envies/${id}/lu`} className={styles.read}>
                     Je l’ai lu
                   </Link>
+                  {kind === "lire" ? (
+                    <form action={commencerLecture}>
+                      <input type="hidden" name="bookId" value={book.id} />
+                      <input type="hidden" name="wishId" value={id} />
+                      <button type="submit" className={styles.bought}>
+                        Je commence
+                      </button>
+                    </form>
+                  ) : null}
                   {kind === "acheter" ? (
                     <form action={envieAchetee}>
                       <input type="hidden" name="wishId" value={id} />

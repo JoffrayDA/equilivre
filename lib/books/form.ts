@@ -8,6 +8,8 @@ type ReadingRow = Database["public"]["Tables"]["readings"]["Row"];
 
 export type DateMode = "complete" | "annee" | "inconnue";
 export type CoverChoice = "dessinee" | "image";
+/** Ajout d'un livre : déjà lu (lecture terminée) ou en cours de lecture. */
+export type ReadingStatus = "lu" | "en_cours";
 
 /** Valeurs du formulaire, telles que saisies (texte), pour pouvoir les réafficher. */
 export type BookFormValues = {
@@ -19,6 +21,7 @@ export type BookFormValues = {
   coverCandidate: string;
   /** Couverture retenue : dessinée par défaut. */
   coverChoice: CoverChoice;
+  readingStatus: ReadingStatus;
   format: string;
   dateMode: DateMode;
   finishedOn: string;
@@ -66,6 +69,7 @@ export const EMPTY_BOOK_FORM: BookFormValues = {
   pages: "",
   coverCandidate: "",
   coverChoice: "dessinee",
+  readingStatus: "lu",
   format: "",
   dateMode: "complete",
   finishedOn: "",
@@ -94,6 +98,7 @@ export function valuesFromFormData(fd: FormData): BookFormValues {
     pages: text("pages"),
     coverCandidate: text("coverCandidate"),
     coverChoice: text("coverChoice") === "image" ? "image" : "dessinee",
+    readingStatus: text("readingStatus") === "en_cours" ? "en_cours" : "lu",
     format: text("format"),
     dateMode: mode === "annee" || mode === "inconnue" ? mode : "complete",
     finishedOn: text("finishedOn"),
@@ -124,6 +129,7 @@ export function valuesFromRecord(book: BookRow, reading: ReadingRow | null): Boo
     // Image enregistrée, sinon celle d'Open Library pour cet ISBN (proposée si elle existe).
     coverCandidate: book.cover_url ?? openLibraryIsbnCover(book.isbn) ?? "",
     coverChoice: book.cover_url ? "image" : "dessinee",
+    readingStatus: "lu",
     format: reading?.format ?? "",
     dateMode,
     finishedOn: reading?.finished_on ?? "",

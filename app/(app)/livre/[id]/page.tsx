@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BookCover } from "@/components/covers/BookCover";
 import { GeneratedCover } from "@/components/covers/GeneratedCover";
+import { CurrentReadPanel } from "@/components/books/CurrentReadPanel";
 import { DeleteBookButton } from "@/components/books/DeleteBookButton";
 import { finishedLabel } from "@/lib/books/display";
 import { formatLabel, genreLabel } from "@/lib/books/labels";
@@ -57,35 +58,41 @@ async function Fiche({ params }: { params: PageProps<"/livre/[id]">["params"] })
         </dl>
       ) : null}
 
-      <ul className={styles.readings}>
-        {book.readings.map((reading) => (
-          <li key={reading.id} className={styles.reading}>
-            <p className={styles.date}>{finishedLabel(reading)}</p>
-            <p className={styles.meta}>
-              {reading.rating ? (
-                <span className={styles.rating} aria-label={`Note : ${reading.rating} sur 5`}>
-                  {"★".repeat(reading.rating)}
-                  <span className={styles.ratingOff}>{"★".repeat(5 - reading.rating)}</span>
-                </span>
-              ) : null}
-              {formatLabel(reading.format) ? <span>{formatLabel(reading.format)}</span> : null}
-            </p>
-            {reading.comment ? <p className={styles.comment}>{reading.comment}</p> : null}
-            <Link
-              href={`/livre/${book.id}/lecture/${reading.id}`}
-              className={styles.readingEdit}
-              aria-label={`Modifier la lecture : ${finishedLabel(reading)}`}
-            >
-              Modifier
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <CurrentReadPanel bookId={book.id} pages={book.pages} current={book.current_reads[0] ?? null} />
+
+      {book.readings.length > 0 ? (
+        <ul className={styles.readings}>
+          {book.readings.map((reading) => (
+            <li key={reading.id} className={styles.reading}>
+              <p className={styles.date}>{finishedLabel(reading)}</p>
+              <p className={styles.meta}>
+                {reading.rating ? (
+                  <span className={styles.rating} aria-label={`Note : ${reading.rating} sur 5`}>
+                    {"★".repeat(reading.rating)}
+                    <span className={styles.ratingOff}>{"★".repeat(5 - reading.rating)}</span>
+                  </span>
+                ) : null}
+                {formatLabel(reading.format) ? <span>{formatLabel(reading.format)}</span> : null}
+              </p>
+              {reading.comment ? <p className={styles.comment}>{reading.comment}</p> : null}
+              <Link
+                href={`/livre/${book.id}/lecture/${reading.id}`}
+                className={styles.readingEdit}
+                aria-label={`Modifier la lecture : ${finishedLabel(reading)}`}
+              >
+                Modifier
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       <div className={styles.actions}>
-        <Link href={`/livre/${book.id}/lecture`} className={styles.reread}>
-          J’ai relu ce livre
-        </Link>
+        {book.readings.length > 0 && book.current_reads.length === 0 ? (
+          <Link href={`/livre/${book.id}/lecture`} className={styles.reread}>
+            J’ai relu ce livre
+          </Link>
+        ) : null}
         <Link href={`/livre/${book.id}/modifier`} className={styles.edit}>
           Modifier le livre
         </Link>

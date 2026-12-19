@@ -9,7 +9,7 @@ export async function getBookWithReadings(id: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("books")
-    .select("*, readings(*)")
+    .select("*, readings(*), current_reads(*)")
     .eq("id", id)
     .order("finished_year", { referencedTable: "readings", ascending: false, nullsFirst: false })
     .order("finished_on", { referencedTable: "readings", ascending: false, nullsFirst: false })
@@ -72,5 +72,17 @@ export async function getBilanReadings() {
     .from("readings")
     .select("id, finished_on, finished_year, rating, favorite, book:books(id, title, author, genre, pages, cover_url)");
   if (error) throw new Error(`Lecture du bilan impossible : ${error.message}`);
+  return data;
+}
+
+/** Mes lectures en cours, la plus récemment commencée d'abord. */
+export async function getCurrentReads() {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("current_reads")
+    .select("id, started_on, current_page, book:books(id, title, author, cover_url, pages)")
+    .order("started_on", { ascending: false })
+    .order("created_at", { ascending: false });
+  if (error) throw new Error(`Lecture des livres en cours impossible : ${error.message}`);
   return data;
 }

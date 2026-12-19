@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { parseCurrentPage } from "./current";
 import { findDuplicate } from "./duplicates";
 import {
   parseBookForm,
@@ -35,6 +36,7 @@ function fail(prev: BookFormState, values: BookFormValues, errors: BookFormError
  */
 export async function creerLivre(prev: BookFormState, fd: FormData): Promise<BookFormState> {
   const values = valuesFromFormData(fd);
+  if (values.readingStatus === "en_cours") return creerLivreEnCours(prev, fd, values);
   const parsed = parseBookForm(values, new Date().getFullYear());
   if (!parsed.ok) return fail(prev, values, parsed.errors);
 
@@ -48,8 +50,9 @@ export async function creerLivre(prev: BookFormState, fd: FormData): Promise<Boo
       console.error("creerLivre/relecture", error);
       return fail(prev, values, {}, SAVE_ERROR);
     }
-    // Livre qui était dans mes envies : il est lu, l'envie n'a plus lieu d'être.
+    // Livre qui était dans mes envies ou en cours : il est lu.
     await supabase.from("wishes").delete().eq("book_id", bookId);
+    await supabase.from("current_reads").delete().eq("book_id", bookId);
     redirect(`/livre/${bookId}`);
   }
 
@@ -86,6 +89,53 @@ export async function creerLivre(prev: BookFormState, fd: FormData): Promise<Boo
   redirect(`/livre/${book.id}`);
 }
 
+/** Ajout d'un livre que l'on est en train de lire : le livre, puis sa lecture en cours. */
+async function creerLivreEnCours(prev: BookFormState, fd: FormData, values: BookFormValues): Promise<BookFormState> {
+  const parsed = parseBookPart(values);
+  if (!parsed.ok) return fail(prev, values, parsed.errors);
+
+  const supabase = await createClient();
+  const choice = fd.get("doublon");
+  let bookId: string | null = null;
+
+  if (choice === "relecture") {
+    bookId = String(fd.get("existingBookId") ?? "");
+  } else if (choice !== "nouveau") {
+    const { data: books, error } = await supabase.from("books").select("id, title, author, isbn");
+    if (error) {
+      console.error("creerLivreEnCours/doublons", error);
+      return fail(prev, values, {}, SAVE_ERROR);
+    }
+    const duplicate = findDuplicate(parsed.data, books);
+    if (duplicate) {
+      return {
+        ...fail(prev, values, {}),
+        duplicate: { id: duplicate.id, title: duplicate.title, author: duplicate.author },
+      };
+    }
+  }
+
+  const created = !bookId;
+  if (!bookId) {
+    const { data: book, error } = await supabase.from("books").insert(parsed.data).select("id").single();
+    if (error || !book) {
+      console.error("creerLivreEnCours/books", error);
+      return fail(prev, values, {}, SAVE_ERROR);
+    }
+    bookId = book.id;
+  }
+
+  const { error } = await supabase.from("current_reads").insert({ book_id: bookId });
+  // 23505 : déjà en cours, rien à faire.
+  if (error && error.code !== "23505") {
+    console.error("creerLivreEnCours/current_reads", error);
+    if (created) await supabase.from("books").delete().eq("id", bookId);
+    return fail(prev, values, {}, SAVE_ERROR);
+  }
+  await supabase.from("wishes").delete().eq("book_id", bookId);
+  redirect(`/livre/${bookId}`);
+}
+
 /** Modifie le livre seul (titre, auteur, genre, pages, couverture). */
 export async function modifierLivre(prev: BookFormState, fd: FormData): Promise<BookFormState> {
   const bookId = String(fd.get("bookId") ?? "");
@@ -118,6 +168,8 @@ export async function enregistrerLecture(prev: BookFormState, fd: FormData): Pro
     console.error("enregistrerLecture", error);
     return fail(prev, values, {}, SAVE_ERROR);
   }
+  // Une nouvelle lecture terminée clôt la lecture en cours de ce livre.
+  if (!readingId) await supabase.from("current_reads").delete().eq("book_id", bookId);
   redirect(`/livre/${bookId}`);
 }
 
@@ -224,6 +276,7 @@ export async function marquerLu(prev: BookFormState, fd: FormData): Promise<Book
     // La lecture existe déjà : on n'annule pas, la note pourra être ajoutée depuis la fiche.
     if (updateError) console.error("marquerLu/details", updateError);
   }
+  await supabase.from("current_reads").delete().eq("book_id", bookId);
   redirect(`/livre/${bookId}`);
 }
 
@@ -250,10 +303,70 @@ export async function supprimerEnvie(fd: FormData): Promise<void> {
     console.error("supprimerEnvie", error);
     throw new Error("La suppression a échoué. Réessayez.");
   }
-  const { count } = await supabase
-    .from("readings")
-    .select("id", { count: "exact", head: true })
-    .eq("book_id", bookId);
-  if (count === 0) await supabase.from("books").delete().eq("id", bookId);
+  if (await isOrphan(supabase, bookId)) await supabase.from("books").delete().eq("id", bookId);
   redirect("/envies");
+}
+
+type Client = Awaited<ReturnType<typeof createClient>>;
+
+/** Livre sans lecture terminée, ni en cours, ni envie : il ne serait plus visible nulle part. */
+async function isOrphan(supabase: Client, bookId: string): Promise<boolean> {
+  const counts = await Promise.all(
+    (["readings", "current_reads", "wishes"] as const).map((table) =>
+      supabase.from(table).select("id", { count: "exact", head: true }).eq("book_id", bookId),
+    ),
+  );
+  if (counts.some((c) => c.error)) return false; // dans le doute, on garde le livre
+  return counts.every((c) => c.count === 0);
+}
+
+// ---------------------------------------------------------------------------
+// Lectures en cours
+// ---------------------------------------------------------------------------
+
+/** « Je commence » : depuis la fiche (bookId) ou depuis une envie (wishId en plus, retirée). */
+export async function commencerLecture(fd: FormData): Promise<void> {
+  const bookId = String(fd.get("bookId") ?? "");
+  const wishId = String(fd.get("wishId") ?? "");
+  const supabase = await createClient();
+  const { error } = await supabase.from("current_reads").insert({ book_id: bookId });
+  if (error && error.code !== "23505") {
+    console.error("commencerLecture", error);
+    throw new Error("Impossible de commencer cette lecture. Réessayez.");
+  }
+  if (wishId) await supabase.from("wishes").delete().eq("id", wishId);
+  redirect(`/livre/${bookId}`);
+}
+
+/** Met à jour la page où l'on en est. */
+export async function noterPage(fd: FormData): Promise<void> {
+  const bookId = String(fd.get("bookId") ?? "");
+  const parsed = parseCurrentPage(String(fd.get("currentPage") ?? ""));
+  if (!parsed.ok) throw new Error(parsed.error);
+  const supabase = await createClient();
+  const { error } = await supabase.from("current_reads").update({ current_page: parsed.page }).eq("book_id", bookId);
+  if (error) {
+    console.error("noterPage", error);
+    throw new Error("La page n’a pas été enregistrée. Réessayez.");
+  }
+  redirect(`/livre/${bookId}`);
+}
+
+/**
+ * « Mettre de côté » : la lecture en cours s'arrête. Un livre jamais terminé
+ * retourne dans les envies (à lire) pour ne pas disparaître.
+ */
+export async function mettreDeCote(fd: FormData): Promise<void> {
+  const bookId = String(fd.get("bookId") ?? "");
+  const supabase = await createClient();
+  const { error } = await supabase.from("current_reads").delete().eq("book_id", bookId);
+  if (error) {
+    console.error("mettreDeCote", error);
+    throw new Error("La modification a échoué. Réessayez.");
+  }
+  if (await isOrphan(supabase, bookId)) {
+    await supabase.from("wishes").insert({ book_id: bookId, kind: "lire" });
+    redirect("/envies");
+  }
+  redirect(`/livre/${bookId}`);
 }
