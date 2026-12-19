@@ -1,11 +1,13 @@
 import type { BookFormat, BookSource, Database, Genre } from "@/lib/supabase/database.types";
 import { normalizeIsbn } from "./isbn";
+import { openLibraryIsbnCover } from "./search";
 import { FORMATS, GENRES } from "./labels";
 
 type BookRow = Database["public"]["Tables"]["books"]["Row"];
 type ReadingRow = Database["public"]["Tables"]["readings"]["Row"];
 
 export type DateMode = "complete" | "annee" | "inconnue";
+export type CoverChoice = "dessinee" | "image";
 
 /** Valeurs du formulaire, telles que saisies (texte), pour pouvoir les réafficher. */
 export type BookFormValues = {
@@ -13,7 +15,10 @@ export type BookFormValues = {
   author: string;
   genre: string;
   pages: string;
-  coverUrl: string;
+  /** Image trouvée (recherche ou ISBN), proposée à côté de la couverture dessinée. */
+  coverCandidate: string;
+  /** Couverture retenue : dessinée par défaut. */
+  coverChoice: CoverChoice;
   format: string;
   dateMode: DateMode;
   finishedOn: string;
@@ -56,7 +61,8 @@ export const EMPTY_BOOK_FORM: BookFormValues = {
   author: "",
   genre: "",
   pages: "",
-  coverUrl: "",
+  coverCandidate: "",
+  coverChoice: "dessinee",
   format: "",
   dateMode: "complete",
   finishedOn: "",
@@ -81,7 +87,8 @@ export function valuesFromFormData(fd: FormData): BookFormValues {
     author: text("author"),
     genre: text("genre"),
     pages: text("pages"),
-    coverUrl: text("coverUrl"),
+    coverCandidate: text("coverCandidate"),
+    coverChoice: text("coverChoice") === "image" ? "image" : "dessinee",
     format: text("format"),
     dateMode: mode === "annee" || mode === "inconnue" ? mode : "complete",
     finishedOn: text("finishedOn"),
@@ -107,7 +114,9 @@ export function valuesFromRecord(book: BookRow, reading: ReadingRow | null): Boo
     author: book.author ?? "",
     genre: book.genre ?? "",
     pages: book.pages?.toString() ?? "",
-    coverUrl: book.cover_url ?? "",
+    // Image enregistrée, sinon celle d'Open Library pour cet ISBN (proposée si elle existe).
+    coverCandidate: book.cover_url ?? openLibraryIsbnCover(book.isbn) ?? "",
+    coverChoice: book.cover_url ? "image" : "dessinee",
     format: reading?.format ?? "",
     dateMode,
     finishedOn: reading?.finished_on ?? "",
@@ -156,15 +165,14 @@ export function parseBookForm(
     }
   }
 
-  const coverUrl = orNull(values.coverUrl);
-  if (coverUrl) {
+  // cover_url vide = couverture dessinée ; rempli seulement si l'image est choisie.
+  const coverUrl = values.coverChoice === "image" ? orNull(values.coverCandidate) : null;
+  if (values.coverChoice === "image") {
     let valid = false;
     try {
-      valid = new URL(coverUrl).protocol === "https:";
+      valid = coverUrl !== null && new URL(coverUrl).protocol === "https:" && coverUrl.length <= 2000;
     } catch {}
-    if (!valid || coverUrl.length > 2000) {
-      errors.coverUrl = "L’adresse de l’image doit commencer par https://";
-    }
+    if (!valid) errors.coverChoice = "Cette image n’est pas utilisable : choisissez la couverture dessinée.";
   }
 
   const format = orNull(values.format);

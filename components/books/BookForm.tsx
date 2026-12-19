@@ -5,6 +5,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { creerLivre, modifierLivre, type BookFormState } from "@/lib/books/actions";
 import type { BookFormField, BookFormValues, DateMode } from "@/lib/books/form";
 import { FORMATS, GENRES } from "@/lib/books/labels";
+import { CoverPicker } from "./CoverPicker";
 import styles from "./BookForm.module.css";
 
 type Props = {
@@ -13,6 +14,8 @@ type Props = {
   bookId?: string;
   readingId?: string;
   cancelHref: string;
+  /** Couverture dessinée (rendue côté serveur) pour le choix de couverture. */
+  drawnCover: React.ReactNode;
 };
 
 const DATE_MODES: ReadonlyArray<{ value: DateMode; label: string }> = [
@@ -21,7 +24,7 @@ const DATE_MODES: ReadonlyArray<{ value: DateMode; label: string }> = [
   { value: "inconnue", label: "Inconnue" },
 ];
 
-export function BookForm({ mode, initial, bookId, readingId, cancelHref }: Props) {
+export function BookForm({ mode, initial, bookId, readingId, cancelHref, drawnCover }: Props) {
   const [state, action, pending] = useActionState<BookFormState, FormData>(
     mode === "create" ? creerLivre : modifierLivre,
     { values: initial, errors: {}, formError: null, attempt: 0 },
@@ -35,7 +38,7 @@ export function BookForm({ mode, initial, bookId, readingId, cancelHref }: Props
       <input type="hidden" name="isbn" value={state.values.isbn} />
       <input type="hidden" name="source" value={state.values.source} />
       <input type="hidden" name="sourceId" value={state.values.sourceId} />
-      <Fields state={state} isCreate={mode === "create"} />
+      <Fields state={state} isCreate={mode === "create"} drawnCover={drawnCover} />
 
       {state.formError ? (
         <p className={styles.formError} role="alert">
@@ -55,7 +58,15 @@ export function BookForm({ mode, initial, bookId, readingId, cancelHref }: Props
   );
 }
 
-function Fields({ state, isCreate }: { state: BookFormState; isCreate: boolean }) {
+function Fields({
+  state,
+  isCreate,
+  drawnCover,
+}: {
+  state: BookFormState;
+  isCreate: boolean;
+  drawnCover: React.ReactNode;
+}) {
   const v = state.values;
   const [dateMode, setDateMode] = useState<DateMode>(v.dateMode);
   const [rating, setRating] = useState(v.rating);
@@ -218,19 +229,12 @@ function Fields({ state, isCreate }: { state: BookFormState; isCreate: boolean }
         {err("comment")}
       </label>
 
-      <label className={styles.field}>
-        <span className={styles.label}>Image de couverture (adresse https://)</span>
-        <input
-          type="url"
-          name="coverUrl"
-          inputMode="url"
-          defaultValue={v.coverUrl}
-          placeholder="Facultatif"
-          aria-invalid={Boolean(state.errors.coverUrl)}
-          aria-describedby={describedBy("coverUrl")}
-        />
-        {err("coverUrl")}
-      </label>
+      <CoverPicker
+        candidate={v.coverCandidate}
+        defaultChoice={v.coverChoice}
+        drawn={drawnCover}
+        error={state.errors.coverChoice}
+      />
     </>
   );
 }

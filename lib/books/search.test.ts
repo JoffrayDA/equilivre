@@ -2,12 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 import { guessGenre } from "@/lib/books/genreGuess";
 import { normalizeIsbn } from "@/lib/books/isbn";
 import {
-  googleCover,
-  googleUrl,
-  mergeResults,
-  normalizeGoogle,
   normalizeOpenLibrary,
+  openLibraryIsbnCover,
   openLibraryUrl,
+  rankResults,
   searchBooks,
   type SearchResult,
 } from "@/lib/books/search";
@@ -31,20 +29,6 @@ const OL_PROMESSE = {
       editions: { docs: [{ key: "/books/OL8837894M", cover_i: 15125969, language: ["fre"], isbn: ["9782070363735", "2070363732"] }] },
     },
     { key: "/works/OL1226057W", title: "La promesse de l'aube, recit", author_name: ["Romain Gary"], editions: { docs: [{}] } },
-  ],
-};
-
-const GOOGLE_SIDDHARTHA = {
-  items: [
-    {
-      id: "abc123",
-      volumeInfo: {
-        title: "Siddhartha", authors: ["Hermann Hesse"], pageCount: 157, categories: ["Fiction"], language: "fr",
-        industryIdentifiers: [{ type: "ISBN_10", identifier: "2253006017" }, { type: "ISBN_13", identifier: "9782253006015" }],
-        imageLinks: { thumbnail: "http://books.google.com/books/content?id=abc123&printsec=frontcover&img=1&zoom=1&edge=curl&source=gbs_api" },
-      },
-    },
-    { id: "nocover", volumeInfo: { title: "Siddhartha", authors: ["H. Hesse"], language: "en" } },
   ],
 };
 
@@ -110,31 +94,9 @@ describe("normalizeOpenLibrary", () => {
   });
 });
 
-describe("normalizeGoogle", () => {
-  const results = normalizeGoogle(GOOGLE_SIDDHARTHA);
-
-  it("lit titre, auteur, pages, ISBN-13 et langue", () => {
-    expect(results[0]).toMatchObject({
-      source: "google", sourceId: "abc123", title: "Siddhartha", author: "Hermann Hesse",
-      pages: 157, isbn: "9782253006015", genre: "roman", french: 2,
-    });
-  });
-
-  it("passe la vignette en https et retire l'effet de page cornée", () => {
-    expect(results[0].coverUrl).toBe(
-      "https://books.google.com/books/content?id=abc123&printsec=frontcover&img=1&zoom=1&source=gbs_api",
-    );
-    expect(results[1].coverUrl).toBeNull();
-  });
-
-  it("refuse une image hors des domaines Google", () => {
-    expect(googleCover("http://example.com/a.jpg")).toBeNull();
-  });
-});
-
-describe("mergeResults", () => {
+describe("rankResults", () => {
   it("met les éditions françaises puis les couvertures en tête", () => {
-    const merged = mergeResults([], [
+    const merged = rankResults([
       result({ sourceId: "en", title: "A", french: 0, coverUrl: "https://c/1" }),
       result({ sourceId: "fr-sans", title: "B", french: 2 }),
       result({ sourceId: "fr-avec", title: "C", french: 2, coverUrl: "https://c/2" }),
@@ -143,17 +105,16 @@ describe("mergeResults", () => {
   });
 
   it("fusionne les doublons (titre + auteur, accents et casse ignorés) en complétant", () => {
-    const merged = mergeResults(
-      [result({ source: "google", sourceId: "g", title: "La Promesse de l'Aube", author: "Romain Gary", french: 2, coverUrl: "https://c/3" })],
-      [result({ sourceId: "o", title: "La promesse de l’aube", author: "R. Gary", french: 2, pages: 374, isbn: "9782070363735" })],
-    );
+    const merged = rankResults([
+      result({ sourceId: "a", title: "La Promesse de l'Aube", author: "Romain Gary", french: 2, coverUrl: "https://c/3" }),
+      result({ sourceId: "b", title: "La promesse de l’aube", author: "R. Gary", french: 2, pages: 374, isbn: "9782070363735" }),
+    ]);
     expect(merged).toHaveLength(1);
-    expect(merged[0]).toMatchObject({ source: "google", coverUrl: "https://c/3", pages: 374, isbn: "9782070363735" });
+    expect(merged[0]).toMatchObject({ sourceId: "a", coverUrl: "https://c/3", pages: 374, isbn: "9782070363735" });
   });
 
   it("le titre proche de la recherche passe avant la langue", () => {
-    const merged = mergeResults(
-      [],
+    const merged = rankResults(
       [
         result({ sourceId: "hors-sujet", title: "The Eye of the World", french: 2, coverUrl: "https://c/1" }),
         result({ sourceId: "barjavel", title: "La Nuit des temps", author: "René Barjavel", french: 2 }),
@@ -165,7 +126,7 @@ describe("mergeResults", () => {
   });
 
   it("fusionne aussi deux titres différents au même ISBN", () => {
-    const merged = mergeResults([], [
+    const merged = rankResults([
       result({ sourceId: "1", title: "Le soleil des Scorta", isbn: "9782742751419" }),
       result({ sourceId: "2", title: "La Soleil Des Scorta", isbn: "9782742751419" }),
     ]);
@@ -176,7 +137,7 @@ describe("mergeResults", () => {
 describe("searchBooks", () => {
   const okJson = (body: unknown) => new Response(JSON.stringify(body), { status: 200 });
 
-  it("sans clé Google : n'appelle qu'Open Library", async () => {
+  it("interroge Open Library et classe les résultats", async () => {
     const fetchFn = vi.fn<typeof fetch>(async () => okJson(OL_PROMESSE));
     const { results, unavailable } = await searchBooks("La Promesse de l'aube", { fetchFn });
     expect(fetchFn).toHaveBeenCalledTimes(1);
@@ -185,34 +146,42 @@ describe("searchBooks", () => {
     expect(results[0]).toMatchObject({ isbn: "9782070363735" });
   });
 
-  it("Google limité (429) : résultats Open Library, sans erreur", async () => {
-    const fetchFn = vi.fn(async (url: string | URL | Request) =>
-      String(url).includes("googleapis") ? new Response("{}", { status: 429 }) : okJson(OL_PROMESSE),
-    );
-    const outcome = await searchBooks("La Promesse de l'aube", { fetchFn, googleKey: "cle-de-test" });
+  it("réessaie une fois après un échec ou une lenteur", async () => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockRejectedValueOnce(new DOMException("délai dépassé", "TimeoutError"))
+      .mockResolvedValueOnce(okJson(OL_PROMESSE));
+    const { results, unavailable } = await searchBooks("La Promesse de l'aube", { fetchFn });
     expect(fetchFn).toHaveBeenCalledTimes(2);
-    expect(outcome.unavailable).toBe(false);
-    expect(outcome.results.length).toBeGreaterThan(0);
+    expect(unavailable).toBe(false);
+    expect(results.length).toBeGreaterThan(0);
   });
 
-  it("avec Google : ses résultats français passent devant", async () => {
-    const fetchFn = vi.fn(async (url: string | URL | Request) =>
-      okJson(String(url).includes("googleapis") ? GOOGLE_SIDDHARTHA : { docs: [] }),
-    );
-    const { results } = await searchBooks("Siddhartha", { fetchFn, googleKey: "cle-de-test" });
-    expect(results[0]).toMatchObject({ source: "google", isbn: "9782253006015" });
+  it("réessaie aussi après une erreur du serveur", async () => {
+    const fetchFn = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response("", { status: 503 }))
+      .mockResolvedValueOnce(okJson(OL_PROMESSE));
+    expect((await searchBooks("x", { fetchFn })).unavailable).toBe(false);
   });
 
-  it("signale l'indisponibilité seulement si personne ne répond", async () => {
-    const fetchFn = vi.fn(async () => {
+  it("indisponible après deux échecs, sans troisième essai", async () => {
+    const fetchFn = vi.fn<typeof fetch>(async () => {
       throw new Error("réseau coupé");
     });
-    expect((await searchBooks("x", { fetchFn })).unavailable).toBe(true);
+    expect(await searchBooks("x", { fetchFn })).toEqual({ results: [], unavailable: true });
+    expect(fetchFn).toHaveBeenCalledTimes(2);
   });
 
-  it("recherche par ISBN sur les deux sources", () => {
+  it("recherche par ISBN", () => {
     expect(openLibraryUrl("2-07-036373-2")).toContain("isbn=9782070363735");
-    expect(googleUrl("2070363732", "k")).toContain("q=isbn%3A9782070363735");
     expect(openLibraryUrl("Siddhartha")).toContain("q=Siddhartha");
+  });
+
+  it("retrouve une couverture par ISBN", () => {
+    expect(openLibraryIsbnCover("9782070363735")).toBe(
+      "https://covers.openlibrary.org/b/isbn/9782070363735-M.jpg?default=false",
+    );
+    expect(openLibraryIsbnCover(null)).toBeNull();
   });
 });

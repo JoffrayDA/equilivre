@@ -57,18 +57,18 @@ describe("parseBookForm", () => {
 
   it("vérifie pages, note, genre, format et image", () => {
     const result = parseBookForm(
-      form({ title: "A", dateMode: "inconnue", pages: "0", rating: "6", genre: "horreur", format: "kindle", coverUrl: "http://x.fr/a.jpg" }),
+      form({ title: "A", dateMode: "inconnue", pages: "0", rating: "6", genre: "horreur", format: "kindle", coverChoice: "image", coverCandidate: "http://x.fr/a.jpg" }),
       YEAR,
     );
     expect(result.ok).toBe(false);
-    expect(!result.ok && Object.keys(result.errors).sort()).toEqual(["coverUrl", "format", "genre", "pages", "rating"]);
+    expect(!result.ok && Object.keys(result.errors).sort()).toEqual(["coverChoice", "format", "genre", "pages", "rating"]);
   });
 
   it("convertit tous les champs remplis", () => {
     const result = parseBookForm(
       form({
         title: "Anna Karénine", author: "Léon Tolstoï", genre: "classique", pages: "864",
-        coverUrl: "https://covers.example/a.jpg", format: "papier", finishedOn: "2026-01-10",
+        coverCandidate: "https://covers.example/a.jpg", coverChoice: "image", format: "papier", finishedOn: "2026-01-10",
         rating: "5", favorite: true, comment: "Magnifique",
       }),
       YEAR,
@@ -83,6 +83,25 @@ describe("parseBookForm", () => {
         reading: { format: "papier", finished_on: "2026-01-10", finished_year: 2026, rating: 5, favorite: true, comment: "Magnifique" },
       },
     });
+  });
+});
+
+describe("parseBookForm : couverture", () => {
+  const candidate = "https://covers.openlibrary.org/b/id/1-M.jpg?default=false";
+
+  it("couverture dessinée par défaut, même si une image a été trouvée", () => {
+    const result = parseBookForm(form({ title: "A", dateMode: "inconnue", coverCandidate: candidate }), YEAR);
+    expect(result.ok && result.data.book.cover_url).toBeNull();
+  });
+
+  it("enregistre l'image seulement si elle est choisie", () => {
+    const result = parseBookForm(form({ title: "A", dateMode: "inconnue", coverCandidate: candidate, coverChoice: "image" }), YEAR);
+    expect(result.ok && result.data.book.cover_url).toBe(candidate);
+  });
+
+  it("refuse le choix « Image » sans image", () => {
+    const result = parseBookForm(form({ title: "A", dateMode: "inconnue", coverChoice: "image" }), YEAR);
+    expect(result.ok).toBe(false);
   });
 });
 
@@ -116,6 +135,16 @@ describe("valuesFromFormData / valuesFromRecord", () => {
     expect(valuesFromRecord(book, { ...reading, finished_on: "2025-03-01", finished_year: 2025 }).dateMode).toBe("complete");
     expect(valuesFromRecord(book, { ...reading, finished_year: 2025 }).dateMode).toBe("annee");
     expect(valuesFromRecord(book, reading).dateMode).toBe("inconnue");
+  });
+
+  it("propose l'image enregistrée, sinon celle de l'ISBN", () => {
+    const book = { id: "b", user_id: "u", title: "A", author: null, genre: null, pages: null, cover_url: null, isbn: null, source: null, source_id: null, created_at: "", updated_at: "" };
+    expect(valuesFromRecord({ ...book, cover_url: "https://x/a.jpg" }, null)).toMatchObject({ coverCandidate: "https://x/a.jpg", coverChoice: "image" });
+    expect(valuesFromRecord({ ...book, isbn: "9782070363735" }, null)).toMatchObject({
+      coverCandidate: "https://covers.openlibrary.org/b/isbn/9782070363735-M.jpg?default=false",
+      coverChoice: "dessinee",
+    });
+    expect(valuesFromRecord(book, null)).toMatchObject({ coverCandidate: "", coverChoice: "dessinee" });
   });
 });
 

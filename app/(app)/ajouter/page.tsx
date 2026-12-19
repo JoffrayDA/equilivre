@@ -38,7 +38,7 @@ async function Results({ searchParams }: { searchParams: PageProps<"/ajouter">["
     return <p className={styles.hint}>Cherchez un livre par son titre, son auteur ou son ISBN.</p>;
   }
 
-  const { results, unavailable } = await searchBooks(q, { googleKey: process.env.GOOGLE_BOOKS_API_KEY });
+  const { results, unavailable } = await searchBooks(q);
 
   if (unavailable) {
     return (

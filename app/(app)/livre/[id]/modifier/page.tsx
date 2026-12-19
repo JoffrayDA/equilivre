@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BookForm } from "@/components/books/BookForm";
+import { GeneratedCover } from "@/components/covers/GeneratedCover";
 import { PageTitle } from "@/components/layout/PageTitle";
 import { valuesFromRecord } from "@/lib/books/form";
 import { getBookWithReadings } from "@/lib/books/queries";
@@ -34,6 +35,7 @@ async function EditForm({ params }: { params: PageProps<"/livre/[id]/modifier">[
       bookId={book.id}
       readingId={reading?.id}
       cancelHref={`/livre/${book.id}`}
+      drawnCover={<GeneratedCover title={book.title} author={book.author} />}
     />
   );
 }

@@ -3,7 +3,7 @@ import { guessGenre } from "./genreGuess";
 import { normalizeIsbn } from "./isbn";
 
 export type SearchResult = {
-  source: "openlibrary" | "google";
+  source: "openlibrary";
   sourceId: string;
   title: string;
   author: string | null;
@@ -15,7 +15,8 @@ export type SearchResult = {
   french: 0 | 1 | 2;
 };
 
-const TIMEOUT_MS = 6000;
+/** Délai par essai ; un échec ou un dépassement déclenche un second essai. */
+const TIMEOUT_MS = 5000;
 const MAX_RESULTS = 20;
 const USER_AGENT = "Equilivre/0.1 (application personnelle de suivi de lectures)";
 
@@ -42,6 +43,11 @@ type OlDoc = {
 
 function olCover(id: number | undefined): string | null {
   return id ? `https://covers.openlibrary.org/b/id/${id}-M.jpg?default=false` : null;
+}
+
+/** Couverture Open Library retrouvée par ISBN (404 s'il n'y en a pas). */
+export function openLibraryIsbnCover(isbn: string | null): string | null {
+  return isbn ? `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false` : null;
 }
 
 /** Préfère un ISBN français (979-10 / 978-2), sinon le premier ISBN valide. */
@@ -76,61 +82,6 @@ export function normalizeOpenLibrary(json: unknown): SearchResult[] {
 }
 
 // ---------------------------------------------------------------------------
-// Google Books
-// ---------------------------------------------------------------------------
-
-type GoogleItem = {
-  id?: string;
-  volumeInfo?: {
-    title?: string;
-    authors?: string[];
-    pageCount?: number;
-    categories?: string[];
-    language?: string;
-    industryIdentifiers?: Array<{ type?: string; identifier?: string }>;
-    imageLinks?: { thumbnail?: string; smallThumbnail?: string };
-  };
-};
-
-/** Vignette Google en https uniquement, sans l'effet « page cornée ». */
-export function googleCover(url: string | undefined): string | null {
-  if (!url) return null;
-  try {
-    const parsed = new URL(url.replace(/^http:\/\//, "https://"));
-    if (parsed.protocol !== "https:") return null;
-    if (!/(^|\.)(google\.com|googleusercontent\.com|googleapis\.com)$/.test(parsed.hostname)) return null;
-    parsed.searchParams.delete("edge");
-    return parsed.toString();
-  } catch {
-    return null;
-  }
-}
-
-export function normalizeGoogle(json: unknown): SearchResult[] {
-  const items = (json as { items?: GoogleItem[] })?.items ?? [];
-  return items.flatMap((item): SearchResult[] => {
-    const v = item.volumeInfo;
-    if (!item.id || !v?.title) return [];
-    const ids = v.industryIdentifiers ?? [];
-    const isbn = normalizeIsbn(ids.find((i) => i.type === "ISBN_13")?.identifier)
-      ?? normalizeIsbn(ids.find((i) => i.type === "ISBN_10")?.identifier);
-    return [
-      {
-        source: "google",
-        sourceId: item.id,
-        title: v.title.trim(),
-        author: v.authors?.[0]?.trim() || null,
-        pages: v.pageCount && v.pageCount > 0 ? v.pageCount : null,
-        isbn,
-        coverUrl: googleCover(v.imageLinks?.thumbnail ?? v.imageLinks?.smallThumbnail),
-        genre: guessGenre(v.categories),
-        french: v.language === "fr" ? 2 : 0,
-      },
-    ];
-  });
-}
-
-// ---------------------------------------------------------------------------
 // Fusion
 // ---------------------------------------------------------------------------
 
@@ -158,11 +109,11 @@ export function titleMatch(title: string, query: string): number {
 
 /**
  * Classe (titre proche de la recherche, puis éditions françaises, puis avec
- * couverture, puis ordre d'origine, Google avant Open Library) et fusionne les
- * doublons (même titre et auteur, ou même ISBN) en complétant les informations manquantes.
+ * couverture, puis ordre d'origine) et fusionne les doublons (même titre et
+ * auteur, ou même ISBN) en complétant les informations manquantes.
  */
-export function mergeResults(google: SearchResult[], openLibrary: SearchResult[], query = ""): SearchResult[] {
-  const ranked = [...google, ...openLibrary]
+export function rankResults(results: SearchResult[], query = ""): SearchResult[] {
+  const ranked = results
     .map((result, index) => ({ result, index, match: titleMatch(result.title, query) }))
     .sort(
       (a, b) =>
@@ -214,42 +165,27 @@ export function openLibraryUrl(query: string): string {
   return `https://openlibrary.org/search.json?${params}`;
 }
 
-export function googleUrl(query: string, key: string): string {
-  const isbn = normalizeIsbn(query);
-  const params = new URLSearchParams({
-    q: isbn ? `isbn:${isbn}` : query,
-    printType: "books",
-    maxResults: "20",
-    key,
-  });
-  if (!isbn) params.set("langRestrict", "fr");
-  return `https://www.googleapis.com/books/v1/volumes?${params}`;
-}
-
 export type SearchOutcome = { results: SearchResult[]; unavailable: boolean };
 
 /**
- * Cherche par titre, auteur ou ISBN. Google Books n'est interrogé que si une clé
- * est configurée ; s'il échoue ou est limité, on garde Open Library sans rien signaler.
- * `unavailable` n'est vrai que si aucune source n'a répondu.
+ * Cherche par titre, auteur ou ISBN dans Open Library. En cas d'échec ou de
+ * lenteur, réessaie une fois. `unavailable` = les deux essais ont échoué.
  */
-export async function searchBooks(
-  query: string,
-  options: { googleKey?: string; fetchFn?: Fetch } = {},
-): Promise<SearchOutcome> {
+export async function searchBooks(query: string, options: { fetchFn?: Fetch } = {}): Promise<SearchOutcome> {
   const q = query.trim();
   if (!q) return { results: [], unavailable: false };
   const fetchFn = options.fetchFn ?? fetch;
+  const url = openLibraryUrl(q);
 
-  const [ol, google] = await Promise.allSettled([
-    getJson(fetchFn, openLibraryUrl(q)).then(normalizeOpenLibrary),
-    options.googleKey
-      ? getJson(fetchFn, googleUrl(q, options.googleKey)).then(normalizeGoogle)
-      : Promise.resolve([] as SearchResult[]),
-  ]);
-
-  const olResults = ol.status === "fulfilled" ? ol.value : [];
-  const googleResults = google.status === "fulfilled" ? google.value : [];
-  const unavailable = ol.status === "rejected" && (google.status === "rejected" || !options.googleKey);
-  return { results: mergeResults(googleResults, olResults, q), unavailable };
+  let json: unknown;
+  try {
+    json = await getJson(fetchFn, url);
+  } catch {
+    try {
+      json = await getJson(fetchFn, url);
+    } catch {
+      return { results: [], unavailable: true };
+    }
+  }
+  return { results: rankResults(normalizeOpenLibrary(json), q), unavailable: false };
 }
