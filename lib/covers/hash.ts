@@ -2,15 +2,18 @@
 export const COVER_PALETTE_COUNT = 9;
 
 export const COVER_MOTIFS = [
-  "horizon",
-  "riviere",
-  "barres",
-  "dunes",
-  "soleil",
-  "vagues",
-  "lune",
+  "couchant",
   "montagnes",
-  "barriere",
+  "nuit",
+  "vagues",
+  "arbre",
+  "envol",
+  "brin",
+  "plume",
+  "fenetre",
+  "eventail",
+  "dunes",
+  "phare",
 ] as const;
 
 export type CoverMotif = (typeof COVER_MOTIFS)[number];
