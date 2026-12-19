@@ -9,8 +9,10 @@ type ReadingRow = Database["public"]["Tables"]["readings"]["Row"];
 
 export type DateMode = "complete" | "annee" | "inconnue";
 export type CoverChoice = "dessinee" | "image";
-/** Ajout d'un livre : déjà lu (lecture terminée) ou en cours de lecture. */
-export type ReadingStatus = "lu" | "en_cours";
+/** Ajout d'un livre (« + ») : lu, en cours, chez moi pas encore lu, ou à acheter. */
+export type ReadingStatus = "lu" | "en_cours" | "pile" | "acheter";
+
+const READING_STATUS_VALUES: readonly ReadingStatus[] = ["lu", "en_cours", "pile", "acheter"];
 
 /** Valeurs du formulaire, telles que saisies (texte), pour pouvoir les réafficher. */
 export type BookFormValues = {
@@ -113,7 +115,7 @@ export function valuesFromFormData(fd: FormData): BookFormValues {
     coverCandidate: text("coverCandidate"),
     coverChoice: text("coverChoice") === "image" ? "image" : "dessinee",
     coverMotif: text("coverMotif"),
-    readingStatus: text("readingStatus") === "en_cours" ? "en_cours" : "lu",
+    readingStatus: READING_STATUS_VALUES.find((s) => s === text("readingStatus")) ?? "lu",
     format: text("format"),
     dateMode: mode === "annee" || mode === "inconnue" ? mode : "complete",
     finishedOn: text("finishedOn"),

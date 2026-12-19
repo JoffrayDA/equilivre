@@ -9,7 +9,7 @@ export async function getBookWithReadings(id: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("books")
-    .select("*, readings(*), current_reads(*)")
+    .select("*, readings(*), current_reads(*), wishes(id, kind, note)")
     .eq("id", id)
     .order("finished_year", { referencedTable: "readings", ascending: false, nullsFirst: false })
     .order("finished_on", { referencedTable: "readings", ascending: false, nullsFirst: false })

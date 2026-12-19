@@ -7,6 +7,7 @@ import { GeneratedCover } from "@/components/covers/GeneratedCover";
 import { CurrentReadPanel } from "@/components/books/CurrentReadPanel";
 import { DeleteBookButton } from "@/components/books/DeleteBookButton";
 import { LoanPanel } from "@/components/books/LoanPanel";
+import { envieAchetee } from "@/lib/books/actions";
 import { finishedLabel } from "@/lib/books/display";
 import { formatLabel, genreLabel } from "@/lib/books/labels";
 import { getBookWithReadings, getSeriesBooks } from "@/lib/books/queries";
@@ -97,6 +98,22 @@ async function Fiche({ params }: { params: PageProps<"/livre/[id]">["params"] })
         </nav>
       ) : null}
 
+      {book.wishes?.kind === "acheter" ? (
+        <section className={styles.status} aria-label="Liste d’achat">
+          <p className={styles.statusText}>Sur votre liste « À acheter »</p>
+          {book.wishes.note ? <p className={styles.statusNote}>{book.wishes.note}</p> : null}
+          <form action={envieAchetee}>
+            <input type="hidden" name="wishId" value={book.wishes.id} />
+            <input type="hidden" name="bookId" value={book.id} />
+            <button type="submit" className={styles.statusButton}>
+              Acheté
+            </button>
+          </form>
+        </section>
+      ) : book.readings.length === 0 && !book.current_reads ? (
+        <p className={`${styles.status} ${styles.statusText}`}>Dans votre bibliothèque, pas encore lu</p>
+      ) : null}
+
       <CurrentReadPanel bookId={book.id} pages={book.pages} current={book.current_reads} />
 
       {book.readings.length > 0 ? (
@@ -129,9 +146,9 @@ async function Fiche({ params }: { params: PageProps<"/livre/[id]">["params"] })
       <LoanPanel bookId={book.id} lentTo={book.lent_to} lentOn={book.lent_on} />
 
       <div className={styles.actions}>
-        {book.readings.length > 0 && !book.current_reads ? (
+        {!book.current_reads ? (
           <Link href={`/livre/${book.id}/lecture`} className={styles.reread}>
-            J’ai relu ce livre
+            {book.readings.length > 0 ? "J’ai relu ce livre" : "Je l’ai lu"}
           </Link>
         ) : null}
         <Link href={`/livre/${book.id}/modifier`} className={styles.edit}>

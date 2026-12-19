@@ -91,6 +91,21 @@
   border-left: 1px solid var(--color-border);
 }
 
+/* Quatre choix (statut à l'ajout) : deux lignes de deux */
+.segmented.twoByTwo {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-radius: 1.4rem;
+}
+
+.segmented.twoByTwo label:nth-child(3) span {
+  border-left: none;
+}
+
+.segmented.twoByTwo label:nth-child(n + 3) span {
+  border-top: 1px solid var(--color-border);
+}
+
 .segmented input:checked + span {
   background: var(--color-accent);
   color: var(--color-accent-contrast);

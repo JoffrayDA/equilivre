@@ -42,14 +42,11 @@ const ACTIONS = {
   wishRead: marquerLu,
 };
 
-const WISH_KINDS = [
-  { value: "acheter", label: "À acheter" },
-  { value: "pile", label: "Je l’ai, pas lu" },
-] as const;
-
 const READING_STATUSES: ReadonlyArray<{ value: ReadingStatus; label: string }> = [
-  { value: "lu", label: "Déjà lu" },
+  { value: "lu", label: "Lu" },
   { value: "en_cours", label: "En cours" },
+  { value: "pile", label: "Pas encore lu" },
+  { value: "acheter", label: "À acheter" },
 ];
 
 const DATE_MODES: ReadonlyArray<{ value: DateMode; label: string }> = [
@@ -70,7 +67,7 @@ export function BookForm({ mode, initial, bookId, readingId, wishId, cancelHref,
     create: "Ajouter le livre",
     book: "Enregistrer",
     reading: readingId ? "Enregistrer" : "Ajouter cette lecture",
-    wish: "Ajouter à mes envies",
+    wish: "Ajouter à ma liste",
     wishRead: "Ranger dans ma bibliothèque",
   }[mode];
   const hasBook = mode === "create" || mode === "book" || mode === "wish";
@@ -112,7 +109,7 @@ export function BookForm({ mode, initial, bookId, readingId, wishId, cancelHref,
           <input type="hidden" name="existingBookId" value={state.duplicate.id} />
           <p>
             « {state.duplicate.title} »{state.duplicate.author ? ` de ${state.duplicate.author}` : ""} est déjà
-            enregistré (bibliothèque ou envies). L’ajouter comme une lecture de ce livre ?
+            enregistré. L’ajouter comme une lecture de ce livre ?
           </p>
           <button type="submit" name="doublon" value="relecture" className={styles.submit} disabled={pending}>
             Oui, ajouter la lecture
@@ -254,23 +251,22 @@ function BookFields({
   );
 }
 
-/** Une envie : à acheter ou déjà chez moi, note libre. */
+/** Livre de la liste d'achat : sa note libre. */
 function WishFields({ state }: FieldProps) {
+  return (
+    <>
+      <input type="hidden" name="wishKind" value={state.values.wishKind} />
+      <WishNote state={state} />
+    </>
+  );
+}
+
+/** Note libre d'un livre à acheter : « conseillé par… ». */
+function WishNote({ state }: FieldProps) {
   const v = state.values;
   const { err } = useFieldHelpers({ state });
   return (
     <>
-      <fieldset className={styles.field}>
-        <legend className={styles.label}>Envie</legend>
-        <div className={styles.segmented}>
-          {WISH_KINDS.map((k) => (
-            <label key={k.value}>
-              <input type="radio" name="wishKind" value={k.value} defaultChecked={v.wishKind === k.value} />
-              <span>{k.label}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
       <label className={styles.field}>
         <span className={styles.label}>Note</span>
         <textarea
@@ -286,14 +282,17 @@ function WishFields({ state }: FieldProps) {
   );
 }
 
-/** Ajout d'un livre : « Déjà lu » (avec sa lecture) ou « En cours » (rien d'autre à remplir). */
+/**
+ * Ajout d'un livre : lu (avec sa lecture), en cours, chez moi pas encore lu,
+ * ou à acheter (avec une note : « conseillé par… »).
+ */
 function StatusAndReading({ state }: FieldProps) {
   const [status, setStatus] = useState<ReadingStatus>(state.values.readingStatus);
   return (
     <>
       <fieldset className={styles.field}>
         <legend className={styles.label}>Ce livre</legend>
-        <div className={styles.segmented}>
+        <div className={`${styles.segmented} ${styles.twoByTwo}`}>
           {READING_STATUSES.map((s) => (
             <label key={s.value}>
               <input
@@ -309,6 +308,7 @@ function StatusAndReading({ state }: FieldProps) {
         </div>
       </fieldset>
       {status === "lu" ? <ReadingFields state={state} proposeToday /> : null}
+      {status === "acheter" ? <WishNote state={state} /> : null}
     </>
   );
 }

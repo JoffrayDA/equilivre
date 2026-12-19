@@ -38,6 +38,9 @@ function fail(prev: BookFormState, values: BookFormValues, errors: BookFormError
 export async function creerLivre(prev: BookFormState, fd: FormData): Promise<BookFormState> {
   const values = valuesFromFormData(fd);
   if (values.readingStatus === "en_cours") return creerLivreEnCours(prev, fd, values);
+  if (values.readingStatus === "pile" || values.readingStatus === "acheter") {
+    return ajouterEnvie(prev, { ...values, wishKind: values.readingStatus });
+  }
   const parsed = parseBookForm(values, new Date().getFullYear());
   if (!parsed.ok) return fail(prev, values, parsed.errors);
 
@@ -169,8 +172,11 @@ export async function enregistrerLecture(prev: BookFormState, fd: FormData): Pro
     console.error("enregistrerLecture", error);
     return fail(prev, values, {}, SAVE_ERROR);
   }
-  // Une nouvelle lecture terminée clôt la lecture en cours de ce livre.
-  if (!readingId) await supabase.from("current_reads").delete().eq("book_id", bookId);
+  // Une nouvelle lecture terminée clôt la lecture en cours de ce livre, et il n'est plus « pas encore lu ».
+  if (!readingId) {
+    await supabase.from("current_reads").delete().eq("book_id", bookId);
+    await supabase.from("wishes").delete().eq("book_id", bookId).eq("kind", "pile");
+  }
   redirect(`/livre/${bookId}`);
 }
 
@@ -213,7 +219,11 @@ export async function supprimerLecture(fd: FormData): Promise<void> {
  * auteur), l'envie s'y rattache au lieu de créer un doublon.
  */
 export async function creerEnvie(prev: BookFormState, fd: FormData): Promise<BookFormState> {
-  const values = valuesFromFormData(fd);
+  return ajouterEnvie(prev, valuesFromFormData(fd));
+}
+
+/** Livre à acheter (retour à la liste) ou chez moi pas encore lu (retour à sa fiche). */
+async function ajouterEnvie(prev: BookFormState, values: BookFormValues): Promise<BookFormState> {
   const book = parseBookPart(values);
   const wish = parseWishPart(values);
   if (!book.ok || !wish.ok) {
@@ -241,11 +251,11 @@ export async function creerEnvie(prev: BookFormState, fd: FormData): Promise<Boo
   const { error } = await supabase.from("wishes").insert({ ...wish.data, book_id: bookId });
   if (error) {
     if (created) await supabase.from("books").delete().eq("id", bookId);
-    if (error.code === "23505") return fail(prev, values, {}, "Ce livre est déjà dans vos envies.");
+    if (error.code === "23505") return fail(prev, values, {}, "Ce livre est déjà enregistré (liste d’achat ou pas encore lu).");
     console.error("creerEnvie/wishes", error);
     return fail(prev, values, {}, SAVE_ERROR);
   }
-  redirect("/envies");
+  redirect(wish.data.kind === "pile" ? `/livre/${bookId}` : "/envies");
 }
 
 /** « Je l'ai lu » : l'envie devient une lecture (fonction SQL mark_wish_read), puis note et commentaire. */
@@ -284,13 +294,15 @@ export async function marquerLu(prev: BookFormState, fd: FormData): Promise<Book
 /** « Acheté » : le livre quitte la liste d'achat et rejoint la bibliothèque, pas encore lu. */
 export async function envieAchetee(fd: FormData): Promise<void> {
   const wishId = String(fd.get("wishId") ?? "");
+  // Depuis la fiche du livre : on y reste.
+  const bookId = String(fd.get("bookId") ?? "");
   const supabase = await createClient();
   const { error } = await supabase.from("wishes").update({ kind: "pile" }).eq("id", wishId);
   if (error) {
     console.error("envieAchetee", error);
     throw new Error("La modification a échoué. Réessayez.");
   }
-  redirect("/envies");
+  redirect(bookId ? `/livre/${bookId}` : "/envies");
 }
 
 /** Retire une envie ; le livre disparaît aussi s'il n'a aucune lecture. */
@@ -335,7 +347,9 @@ export async function commencerLecture(fd: FormData): Promise<void> {
     console.error("commencerLecture", error);
     throw new Error("Impossible de commencer cette lecture. Réessayez.");
   }
+  // Commencé : il n'est plus « pas encore lu » (ni sur la liste d'achat, s'il en vient).
   if (wishId) await supabase.from("wishes").delete().eq("id", wishId);
+  await supabase.from("wishes").delete().eq("book_id", bookId).eq("kind", "pile");
   redirect(`/livre/${bookId}`);
 }
 
