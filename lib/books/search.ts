@@ -211,6 +211,20 @@ export function rankResults(results: SearchResult[], query = ""): SearchResult[]
   return merged.slice(0, MAX_RESULTS);
 }
 
+/** Guides scolaires vendus sous le titre de l'œuvre (fiche de lecture, analyse…). */
+const STUDY_GUIDE =
+  /fiche de lecture|analyse (de l'|de l’|d'une |d’une )?(oe|œ)uvre|(étude|etude|commentaire|résumé|resume|questionnaire) (de |du |d'|d’)|profil d'une|profil d’une|bac (de )?français|lecture analytique|\(analyse\b|\(fiche\b|\(résumé\b|\(resume\b/i;
+
+export function isStudyGuide(title: string): boolean {
+  return STUDY_GUIDE.test(title);
+}
+
+/** Retire les guides scolaires, sauf si c'est justement ce que l'on cherche. */
+export function withoutStudyGuides(results: SearchResult[], query: string): SearchResult[] {
+  if (isStudyGuide(query) || /\b(fiche|analyse|résumé|resume|profil)\b/i.test(query)) return results;
+  return results.filter((r) => !isStudyGuide(r.title));
+}
+
 // ---------------------------------------------------------------------------
 // Recherche
 // ---------------------------------------------------------------------------
@@ -268,5 +282,5 @@ export async function searchBooks(
   const olResults = ol.status === "fulfilled" ? ol.value : [];
   const googleResults = google.status === "fulfilled" ? google.value : [];
   const unavailable = ol.status === "rejected" && (google.status === "rejected" || !options.googleKey);
-  return { results: rankResults([...olResults, ...googleResults], q), unavailable };
+  return { results: rankResults(withoutStudyGuides([...olResults, ...googleResults], q), q), unavailable };
 }

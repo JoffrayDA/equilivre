@@ -3,6 +3,8 @@ import { guessGenre } from "@/lib/books/genreGuess";
 import { normalizeIsbn } from "@/lib/books/isbn";
 import {
   googleCover,
+  isStudyGuide,
+  withoutStudyGuides,
   googleUrl,
   normalizeGoogle,
   normalizeOpenLibrary,
@@ -269,5 +271,31 @@ describe("searchBooks", () => {
       "https://covers.openlibrary.org/b/isbn/9782070363735-M.jpg?default=false",
     );
     expect(openLibraryIsbnCover(null)).toBeNull();
+  });
+});
+
+describe("guides scolaires", () => {
+  it("reconnaît fiches de lecture et analyses", () => {
+    for (const t of [
+      "Le Soleil des Scorta de Laurent Gaudé (Fiche de lecture)",
+      "Le Soleil des Scorta de Laurent Gaudé (Analyse de l'oeuvre)",
+      "Les Misérables - Résumé de l'œuvre",
+      "Étude de l'œuvre : Candide",
+      "Profil d'une œuvre : Germinal",
+    ]) {
+      expect(isStudyGuide(t)).toBe(true);
+    }
+  });
+
+  it("garde les vrais livres", () => {
+    for (const t of ["Le Soleil des Scorta", "Analyse financière", "Les Misérables. Une anthologie", "L'Analyse du rêve"]) {
+      expect(isStudyGuide(t)).toBe(false);
+    }
+  });
+
+  it("les retire des résultats, sauf si on les cherche", () => {
+    const list = [result({ title: "Ravage" }), result({ title: "Ravage de Barjavel (Fiche de lecture)" })];
+    expect(withoutStudyGuides(list, "Ravage").map((r) => r.title)).toEqual(["Ravage"]);
+    expect(withoutStudyGuides(list, "Ravage fiche de lecture")).toHaveLength(2);
   });
 });
