@@ -40,9 +40,18 @@ describe("export / import Équilivre", () => {
     const others: TransferRow[] = [
       { ...ROW, title: "Dune", series: null, seriesIndex: null, status: "en_cours", finishedOn: null, finishedYear: null, favorite: false, rating: null, comment: null, lentTo: null, isbn: null, genre: null, format: null },
       { ...ROW, title: "Ravage", status: "envie_acheter", finishedOn: null, finishedYear: null, series: null, seriesIndex: null, favorite: false, rating: null, comment: null, lentTo: null, isbn: null, format: null },
+      { ...ROW, title: "Germinal", status: "pile", finishedOn: null, finishedYear: null, series: null, seriesIndex: null, favorite: false, rating: null, comment: null, lentTo: null, isbn: null, format: null },
     ];
     const parsed = parseImport(exportCsv([ROW, ...others]));
     expect(parsed).toEqual({ ok: true, source: "equilivre", rows: [ROW, ...others], skipped: 0 });
+  });
+});
+
+describe("anciens exports", () => {
+  it("« envie à lire » (livre pas encore acheté) revient en « à acheter »", () => {
+    const csv = exportCsv([ROW]).replace(";lu;", ";envie à lire;");
+    const parsed = parseImport(csv);
+    expect(parsed.ok && parsed.rows[0].status).toBe("envie_acheter");
   });
 });
 
@@ -64,7 +73,7 @@ describe("import Goodreads", () => {
       finishedOn: "2024-03-15", finishedYear: 2024, rating: 5, favorite: true, comment: "Superbe\nlivre",
     });
     expect(ravage).toMatchObject({ status: "en_cours", isbn: null, rating: null, format: "liseuse", finishedYear: null });
-    expect(germinal).toMatchObject({ status: "envie_lire" });
+    expect(germinal).toMatchObject({ status: "envie_acheter" });
   });
 });
 

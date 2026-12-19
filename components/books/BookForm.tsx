@@ -43,8 +43,8 @@ const ACTIONS = {
 };
 
 const WISH_KINDS = [
-  { value: "lire", label: "À lire" },
   { value: "acheter", label: "À acheter" },
+  { value: "pile", label: "Je l’ai, pas lu" },
 ] as const;
 
 const READING_STATUSES: ReadonlyArray<{ value: ReadingStatus; label: string }> = [
@@ -254,7 +254,7 @@ function BookFields({
   );
 }
 
-/** Une envie : à lire ou à acheter, note libre. */
+/** Une envie : à acheter ou déjà chez moi, note libre. */
 function WishFields({ state }: FieldProps) {
   const v = state.values;
   const { err } = useFieldHelpers({ state });

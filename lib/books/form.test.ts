@@ -111,8 +111,8 @@ describe("parseBookPart / parseReadingPart", () => {
 });
 
 describe("parseWishPart", () => {
-  it("à lire par défaut, note facultative", () => {
-    expect(parseWishPart(form({}))).toEqual({ ok: true, data: { kind: "lire", note: null } });
+  it("à acheter par défaut, note facultative", () => {
+    expect(parseWishPart(form({}))).toEqual({ ok: true, data: { kind: "acheter", note: null } });
     expect(parseWishPart(form({ wishKind: "acheter", wishNote: " Offert par Léa " }))).toEqual({
       ok: true,
       data: { kind: "acheter", note: "Offert par Léa" },

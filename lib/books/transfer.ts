@@ -3,7 +3,8 @@ import { parseCsv, toCsv } from "./csv";
 import { normalizeIsbn } from "./isbn";
 import { FORMATS, GENRES } from "./labels";
 
-export type TransferStatus = "lu" | "en_cours" | "envie_lire" | "envie_acheter";
+/** pile = je l'ai, pas encore lu ; envie_acheter = je ne l'ai pas (liste d'achat). */
+export type TransferStatus = "lu" | "en_cours" | "pile" | "envie_acheter";
 
 /** Une ligne d'export ou d'import : un livre et une lecture, une lecture en cours ou une envie. */
 export type TransferRow = {
@@ -46,8 +47,14 @@ export const EXPORT_HEADER = [
 const STATUS_LABELS: Record<TransferStatus, string> = {
   lu: "lu",
   en_cours: "en cours",
-  envie_lire: "envie à lire",
-  envie_acheter: "envie à acheter",
+  pile: "pas encore lu",
+  envie_acheter: "à acheter",
+};
+
+/** Libellés des anciens exports, relus à l'import. « envie à lire » : livre pas encore acheté. */
+const LEGACY_STATUS_LABELS: Record<string, TransferStatus> = {
+  "envie à lire": "envie_acheter",
+  "envie à acheter": "envie_acheter",
 };
 
 export function exportCsv(rows: readonly TransferRow[]): string {
@@ -110,7 +117,9 @@ function fromEquilivre(get: (name: string) => string | undefined): TransferRow |
   const title = text(get("Titre"), 500);
   if (!title) return null;
   const statusText = (get("Statut") ?? "").trim().toLowerCase();
-  const status = (Object.entries(STATUS_LABELS).find(([, label]) => label === statusText)?.[0] ??
+  const status = ((Object.entries(STATUS_LABELS).find(([, label]) => label === statusText)?.[0] as
+    TransferStatus | undefined) ??
+    LEGACY_STATUS_LABELS[statusText] ??
     "lu") as TransferStatus;
   const finishedOn = isoDate(get("Date de fin"));
   const series = text(get("Série"), 300);
@@ -141,7 +150,8 @@ function fromGoodreads(get: (name: string) => string | undefined): TransferRow |
   const title = text(get("Title"), 500);
   if (!title) return null;
   const shelf = (get("Exclusive Shelf") ?? "").trim();
-  const status: TransferStatus = shelf === "currently-reading" ? "en_cours" : shelf === "to-read" ? "envie_lire" : "lu";
+  const status: TransferStatus =
+    shelf === "currently-reading" ? "en_cours" : shelf === "to-read" ? "envie_acheter" : "lu";
   const finishedOn = status === "lu" ? isoDate(get("Date Read")) : null;
   const shelves = (get("Bookshelves") ?? "").toLowerCase();
   return {

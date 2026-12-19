@@ -33,7 +33,7 @@ export async function GET() {
             {
               ...base,
               ...none,
-              status: b.wishes.kind === "acheter" ? ("envie_acheter" as const) : ("envie_lire" as const),
+              status: b.wishes.kind === "acheter" ? ("envie_acheter" as const) : ("pile" as const),
             },
           ]
         : []),

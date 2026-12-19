@@ -21,7 +21,8 @@ export type Genre =
 
 export type BookFormat = "papier" | "liseuse" | "audio";
 export type BookSource = "openlibrary" | "google" | "manual";
-export type WishKind = "acheter" | "lire";
+/** acheter = je ne l'ai pas (liste de la librairie) ; pile = je l'ai, pas encore lu. */
+export type WishKind = "acheter" | "pile";
 
 type BookRow = {
   id: string;

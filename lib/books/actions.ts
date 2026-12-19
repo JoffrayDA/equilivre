@@ -281,11 +281,11 @@ export async function marquerLu(prev: BookFormState, fd: FormData): Promise<Book
   redirect(`/livre/${bookId}`);
 }
 
-/** Passe une envie « à acheter » en « à lire » (livre acheté). */
+/** « Acheté » : le livre quitte la liste d'achat et rejoint la bibliothèque, pas encore lu. */
 export async function envieAchetee(fd: FormData): Promise<void> {
   const wishId = String(fd.get("wishId") ?? "");
   const supabase = await createClient();
-  const { error } = await supabase.from("wishes").update({ kind: "lire" }).eq("id", wishId);
+  const { error } = await supabase.from("wishes").update({ kind: "pile" }).eq("id", wishId);
   if (error) {
     console.error("envieAchetee", error);
     throw new Error("La modification a échoué. Réessayez.");
@@ -355,7 +355,7 @@ export async function noterPage(fd: FormData): Promise<void> {
 
 /**
  * « Mettre de côté » : la lecture en cours s'arrête. Un livre jamais terminé
- * retourne dans les envies (à lire) pour ne pas disparaître.
+ * reste dans la bibliothèque, « pas encore lu ».
  */
 export async function mettreDeCote(fd: FormData): Promise<void> {
   const bookId = String(fd.get("bookId") ?? "");
@@ -366,8 +366,7 @@ export async function mettreDeCote(fd: FormData): Promise<void> {
     throw new Error("La modification a échoué. Réessayez.");
   }
   if (await isOrphan(supabase, bookId)) {
-    await supabase.from("wishes").insert({ book_id: bookId, kind: "lire" });
-    redirect("/envies");
+    await supabase.from("wishes").insert({ book_id: bookId, kind: "pile" });
   }
   redirect(`/livre/${bookId}`);
 }

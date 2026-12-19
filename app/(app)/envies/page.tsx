@@ -12,8 +12,8 @@ import styles from "./page.module.css";
 export const metadata: Metadata = { title: "Mes envies" };
 
 const SECTIONS = [
-  { kind: "lire", title: "À lire" },
   { kind: "acheter", title: "À acheter" },
+  { kind: "pile", title: "Pas encore lus" },
 ] as const;
 
 export default function EnviesPage() {
@@ -68,7 +68,7 @@ async function Wishes() {
                   <Link href={`/envies/${id}/lu`} className={styles.read}>
                     Je l’ai lu
                   </Link>
-                  {kind === "lire" ? (
+                  {kind === "pile" ? (
                     <form action={commencerLecture}>
                       <input type="hidden" name="bookId" value={book.id} />
                       <input type="hidden" name="wishId" value={id} />

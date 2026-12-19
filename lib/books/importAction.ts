@@ -114,12 +114,14 @@ export async function importer(_prev: ImportState, fd: FormData): Promise<Import
     if (error) return fail("current_reads", error);
   }
   const wishRows = [
-    ...new Map(parsed.rows.filter((r) => r.status.startsWith("envie")).map((r) => [idOf.get(r), r])).entries(),
+    ...new Map(
+      parsed.rows.filter((r) => r.status === "envie_acheter" || r.status === "pile").map((r) => [idOf.get(r), r]),
+    ).entries(),
   ]
     .filter(([id]) => id)
     .map(([book_id, r]) => ({
       book_id: book_id!,
-      kind: r.status === "envie_acheter" ? ("acheter" as const) : ("lire" as const),
+      kind: r.status === "envie_acheter" ? ("acheter" as const) : ("pile" as const),
     }));
   if (wishRows.length > 0) {
     const { error } = await supabase
