@@ -10,32 +10,31 @@
   margin-bottom: var(--space-6);
 }
 
+/* ‹ 2026 › */
 .years {
   display: flex;
-  gap: var(--space-2);
-  overflow-x: auto;
-  padding-bottom: var(--space-1);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
 }
 
-.yearChip {
-  flex: none;
+.arrow {
   display: grid;
   place-items: center;
-  min-height: 2.5rem;
-  padding: 0 var(--space-4);
-  border: 1px solid var(--color-border);
+  width: 2.75rem;
+  height: 2.75rem;
   border-radius: var(--radius-full);
+  font-size: 1.75rem;
+  line-height: 1;
   color: var(--color-text-muted);
 }
 
-.yearChip[aria-current="page"] {
-  border-color: var(--color-accent);
-  background: var(--color-accent);
-  color: var(--color-accent-contrast);
+a.arrow:hover {
+  background: var(--color-surface);
+  color: var(--color-text);
 }
 
 .year {
-  margin-bottom: calc(-1 * var(--space-3));
   font-family: var(--font-display);
   font-size: var(--text-page-title);
   font-weight: var(--font-weight-title);
@@ -64,6 +63,11 @@
   font-variant-numeric: lining-nums;
 }
 
+.unit {
+  font-size: 1.5rem;
+  color: var(--color-accent);
+}
+
 .caption {
   margin-top: var(--space-1);
   font-size: var(--text-lg);
@@ -89,8 +93,22 @@
   font-weight: 600;
 }
 
-.author strong {
-  font-weight: 600;
+.records {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.record dt {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+}
+
+.record dd a,
+.subheading {
+  margin-top: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
 }
 
 .best {
@@ -98,11 +116,6 @@
   flex-direction: column;
   gap: var(--space-2);
   padding-left: 1.25rem;
-}
-
-.best a {
-  text-decoration: underline;
-  text-underline-offset: 3px;
 }
 
 .stars {
@@ -113,11 +126,17 @@
 
 /* ---------- Ma bibliothèque, toutes années confondues ---------- */
 
+.librarySection {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
 .summary {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--space-2);
-  margin-bottom: var(--space-6);
 }
 
 .summaryTile {
@@ -139,7 +158,12 @@
   line-height: 1;
 }
 
-.summaryTile .caption {
+.summaryTile .unit {
+  font-size: 1.5rem;
+  color: var(--color-accent);
+}
+
+.caption {
   margin: 0;
   font-size: var(--text-sm);
   line-height: 1.2;

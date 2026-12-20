@@ -49,6 +49,31 @@ describe("yearStats", () => {
     expect(s.favorites).toHaveLength(1);
   });
 
+  it("pages par mois, moyennes, plus long et plus court", () => {
+    expect(s.pagesPerMonth.slice(0, 6)).toEqual([500, 0, 0, 0, 0, 0]);
+    expect(s.averageRating).toBe(4);
+    expect(s.averagePages).toBe(300);
+    expect(s.longest?.book.pages).toBe(400);
+    expect(s.shortest?.book.pages).toBe(200);
+  });
+
+  it("formats, non précisé en dernier ; toutes les lectures, plus récente d'abord", () => {
+    const withFormats = yearStats(
+      [r({ format: "audio" }), r({ format: "papier" }), r({ format: "papier" }), r({})],
+      2025,
+    );
+    expect(withFormats.formats).toEqual([
+      { label: "Papier", count: 2 },
+      { label: "Audio", count: 1 },
+      { label: "Format non précisé", count: 1 },
+    ]);
+    expect(s.all.map((x) => x.finished_on)).toEqual(["2025-06-02", "2025-01-28", "2025-01-10", null]);
+  });
+
+  it("un seul livre avec pages : pas de « plus court »", () => {
+    expect(yearStats([r({ pages: 120 })], 2025).shortest).toBeNull();
+  });
+
   it("compare à l'année précédente", () => {
     expect(s.previousBooks).toBe(1);
     expect(yearStats(READINGS, 2024).previousBooks).toBeNull();

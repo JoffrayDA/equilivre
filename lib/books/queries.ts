@@ -72,7 +72,7 @@ export async function getBilanReadings() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("readings")
-    .select("id, finished_on, finished_year, rating, favorite, book:books(id, title, author, genre, pages, cover_url, cover_motif)");
+    .select("id, finished_on, finished_year, rating, favorite, format, book:books(id, title, author, genre, pages, cover_url, cover_motif)");
   if (error) throw new Error(`Lecture du bilan impossible : ${error.message}`);
   return data;
 }

@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Shelf } from "@/components/covers/Shelf";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { PageTitle } from "@/components/layout/PageTitle";
-import { GenreChart } from "@/components/stats/GenreChart";
+import { BarList } from "@/components/stats/BarList";
+import { CoverWall } from "@/components/stats/CoverWall";
 import { GoalTile } from "@/components/stats/GoalTile";
-import { MonthChart } from "@/components/stats/MonthChart";
+import { MonthToggle } from "@/components/stats/MonthToggle";
 import { bookCountLabel } from "@/lib/books/numberWords";
 import { bookState, inLibrary } from "@/lib/books/library";
 import { getBilanReadings, getGoal, getLibraryBooks } from "@/lib/books/queries";
-import { bilanYears, yearStats, type YearStats } from "@/lib/stats/yearStats";
+import { bilanYears, yearStats, type BilanReading, type YearStats } from "@/lib/stats/yearStats";
 import styles from "./page.module.css";
 
 export const metadata: Metadata = { title: "Statistiques" };
@@ -20,10 +20,10 @@ export default function BilanPage({ searchParams }: PageProps<"/bilan">) {
     <>
       <PageTitle>Statistiques</PageTitle>
       <Suspense fallback={<p className={styles.muted}>Calcul…</p>}>
-        <LibrarySummary />
+        <Bilan searchParams={searchParams} />
       </Suspense>
       <Suspense fallback={null}>
-        <Bilan searchParams={searchParams} />
+        <LibrarySummary />
       </Suspense>
     </>
   );
@@ -47,9 +47,8 @@ async function Bilan({ searchParams }: { searchParams: PageProps<"/bilan">["sear
     return (
       <div className={styles.bilan}>
         <YearNav years={years} year={year} />
-        <h2 className={styles.year}>{year}</h2>
         {showGoal ? <GoalTile year={year} done={0} target={target} today={today} /> : null}
-        <EmptyState>Le bilan apparaîtra après vos premières lectures datées de {year}.</EmptyState>
+        <EmptyState>Les statistiques apparaîtront après vos premières lectures datées de {year}.</EmptyState>
       </div>
     );
   }
@@ -58,7 +57,7 @@ async function Bilan({ searchParams }: { searchParams: PageProps<"/bilan">["sear
     <div className={styles.bilan}>
       <YearNav years={years} year={year} />
 
-      <h2 className={styles.year}>{year}</h2>
+      {showGoal ? <GoalTile year={year} done={s.books} target={target} today={today} /> : null}
 
       <div className={styles.tiles}>
         <div className={styles.tile}>
@@ -69,17 +68,28 @@ async function Bilan({ searchParams }: { searchParams: PageProps<"/bilan">["sear
         <div className={styles.tile}>
           <span className={styles.big}>{s.pages.toLocaleString("fr-FR")}</span>
           <span className={styles.caption}>pages</span>
-          {s.pagesUnknown > 0 ? (
-            <span className={styles.note}>hors {bookCountLabel(s.pagesUnknown)} sans nombre de pages</span>
-          ) : null}
+          {s.pagesUnknown > 0 ? <span className={styles.note}>hors {s.pagesUnknown} sans nombre de pages</span> : null}
         </div>
+        {s.averageRating !== null ? (
+          <div className={styles.tile}>
+            <span className={styles.big}>
+              {s.averageRating.toLocaleString("fr-FR")}
+              <span className={styles.unit}> ★</span>
+            </span>
+            <span className={styles.caption}>note moyenne</span>
+          </div>
+        ) : null}
+        {s.averagePages !== null ? (
+          <div className={styles.tile}>
+            <span className={styles.big}>{s.averagePages.toLocaleString("fr-FR")}</span>
+            <span className={styles.caption}>pages par livre</span>
+          </div>
+        ) : null}
       </div>
-
-      {showGoal ? <GoalTile year={year} done={s.books} target={target} today={today} /> : null}
 
       <section className={styles.section}>
         <h3 className={styles.heading}>Mois par mois</h3>
-        <MonthChart perMonth={s.perMonth} />
+        <MonthToggle books={s.perMonth} pages={s.pagesPerMonth} />
         {s.monthUnknown > 0 ? (
           <p className={styles.note}>{bookCountLabel(s.monthUnknown)} sans date précise, hors graphique.</p>
         ) : null}
@@ -87,73 +97,53 @@ async function Bilan({ searchParams }: { searchParams: PageProps<"/bilan">["sear
 
       <section className={styles.section}>
         <h3 className={styles.heading}>Genres</h3>
-        <GenreChart genres={s.genres} />
+        <BarList items={s.genres} />
       </section>
 
-      {s.topAuthor || s.bestRated.length > 0 ? (
+      {s.formats.length > 1 || s.formats[0]?.label !== "Format non précisé" ? (
         <section className={styles.section}>
-          <h3 className={styles.heading}>Palmarès</h3>
-          {s.topAuthor ? (
-            <p className={styles.author}>
-              Auteur le plus lu : <strong>{s.topAuthor.name}</strong>, {bookCountLabel(s.topAuthor.count)}
-            </p>
-          ) : null}
-          {s.bestRated.length > 0 ? (
-            <ol className={styles.best}>
-              {s.bestRated.map((r) => (
-                <li key={r.id}>
-                  <Link href={`/livre/${r.book.id}`}>{r.book.title}</Link>
-                  {r.book.author ? <span className={styles.muted}> · {r.book.author}</span> : null}
-                  <span className={styles.stars} aria-label={`${r.rating} sur 5`}>
-                    {"★".repeat(r.rating ?? 0)}
-                  </span>
-                </li>
-              ))}
-            </ol>
-          ) : null}
+          <h3 className={styles.heading}>Formats</h3>
+          <BarList items={s.formats} />
         </section>
       ) : null}
 
-      {s.favorites.length > 0 ? (
-        <section className={styles.section}>
-          <h3 className={styles.heading}>Coups de cœur</h3>
-          <Shelf
-            books={s.favorites.map((r) => ({
-              id: r.id,
-              href: `/livre/${r.book.id}`,
-              title: r.book.title,
-              author: r.book.author,
-              coverUrl: r.book.cover_url,
-              genre: r.book.genre,
-              motif: r.book.cover_motif,
-              favorite: true,
-            }))}
-          />
-        </section>
-      ) : null}
+      <Records stats={s} />
+
+      <section className={styles.section}>
+        <h3 className={styles.heading}>Mes livres de {year}</h3>
+        <CoverWall readings={s.all} />
+      </section>
     </div>
   );
 }
 
+/** ‹ 2026 › : passe à l'année précédente ou suivante qui a des lectures. */
 function YearNav({ years, year }: { years: number[]; year: number }) {
+  const i = years.indexOf(year);
+  const newer = years[i - 1];
+  const older = years[i + 1];
   return (
     <nav aria-label="Choisir l’année" className={styles.years}>
-      {years.map((y) => (
-        <Link
-          key={y}
-          href={`/bilan?annee=${y}`}
-          replace
-          className={styles.yearChip}
-          aria-current={y === year ? "page" : undefined}
-        >
-          {y}
+      {older ? (
+        <Link href={`/bilan?annee=${older}`} replace className={styles.arrow} aria-label={`Année ${older}`}>
+          ‹
         </Link>
-      ))}
+      ) : (
+        <span className={styles.arrow} aria-hidden="true" />
+      )}
+      <h2 className={styles.year}>{year}</h2>
+      {newer ? (
+        <Link href={`/bilan?annee=${newer}`} replace className={styles.arrow} aria-label={`Année ${newer}`}>
+          ›
+        </Link>
+      ) : (
+        <span className={styles.arrow} aria-hidden="true" />
+      )}
     </nav>
   );
 }
 
-/** Écart avec l'année précédente, en mots. */
+/** Écart avec l'année précédente. */
 function Trend({ stats }: { stats: YearStats }) {
   if (stats.previousBooks === null) return null;
   const diff = stats.books - stats.previousBooks;
@@ -162,6 +152,50 @@ function Trend({ stats }: { stats: YearStats }) {
       ? `autant qu’en ${stats.year - 1}`
       : `${diff > 0 ? "+" : "−"}${Math.abs(diff)} par rapport à ${stats.year - 1}`;
   return <span className={styles.note}>{text}</span>;
+}
+
+/** Plus long, plus court, auteur le plus lu, mieux notés. */
+function Records({ stats: s }: { stats: YearStats }) {
+  const rows: { label: string; reading?: BilanReading; text?: string; detail: string }[] = [];
+  if (s.longest) rows.push({ label: "Le plus long", reading: s.longest, detail: `${s.longest.book.pages} p.` });
+  if (s.shortest) rows.push({ label: "Le plus court", reading: s.shortest, detail: `${s.shortest.book.pages} p.` });
+  if (s.topAuthor) rows.push({ label: "Auteur le plus lu", text: s.topAuthor.name, detail: `${s.topAuthor.count} livres` });
+  if (rows.length === 0 && s.bestRated.length === 0) return null;
+
+  return (
+    <section className={styles.section}>
+      <h3 className={styles.heading}>Records</h3>
+      {rows.length > 0 ? (
+        <dl className={styles.records}>
+          {rows.map((row) => (
+            <div key={row.label} className={styles.record}>
+              <dt>{row.label}</dt>
+              <dd>
+                {row.reading ? <Link href={`/livre/${row.reading.book.id}`}>{row.reading.book.title}</Link> : row.text}
+                <span className={styles.muted}> · {row.detail}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {s.bestRated.length > 0 ? (
+        <>
+          <p className={styles.subheading}>Mieux notés</p>
+          <ol className={styles.best}>
+            {s.bestRated.map((r) => (
+              <li key={r.id}>
+                <Link href={`/livre/${r.book.id}`}>{r.book.title}</Link>
+                {r.book.author ? <span className={styles.muted}> · {r.book.author}</span> : null}
+                <span className={styles.stars} aria-label={`${r.rating} sur 5`}>
+                  {"★".repeat(r.rating ?? 0)}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </>
+      ) : null}
+    </section>
+  );
 }
 
 /** Toute la bibliothèque, toutes années confondues : chaque nombre mène à la liste correspondante. */
@@ -178,13 +212,18 @@ async function LibrarySummary() {
     { n: toBuy, one: "à acheter", many: "à acheter", href: "/envies" },
   ];
   return (
-    <section className={styles.summary} aria-label="Ma bibliothèque">
-      {tiles.map((t) => (
-        <Link key={t.one} href={t.href} className={styles.summaryTile}>
-          <span className={styles.summaryNumber}>{t.n}</span>
-          <span className={styles.caption}>{t.n > 1 ? t.many : t.one}</span>
-        </Link>
-      ))}
+    <section className={styles.librarySection} aria-labelledby="toute-la-bibliotheque">
+      <h3 id="toute-la-bibliotheque" className={styles.heading}>
+        Toute la bibliothèque
+      </h3>
+      <div className={styles.summary}>
+        {tiles.map((t) => (
+          <Link key={t.one} href={t.href} className={styles.summaryTile}>
+            <span className={styles.summaryNumber}>{t.n}</span>
+            <span className={styles.caption}>{t.n > 1 ? t.many : t.one}</span>
+          </Link>
+        ))}
+      </div>
     </section>
   );
 }
