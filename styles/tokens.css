@@ -65,7 +65,8 @@
   /* Couvertures dessinées : toujours EB Garamond (l'ajustement des titres est mesuré sur elle) */
   --font-cover: var(--font-garamond), "EB Garamond", Georgia, serif;
   --font-weight-title: 600;
-  --font-style-page-title: italic;
+  --font-style-page-title: normal;
+  --font-weight-page-title: 600;
 
   /* Tailles de texte */
   --text-sm: 0.9375rem;
@@ -75,7 +76,7 @@
   --text-brand: 1.5rem;
   --text-year: 1.875rem;
   --text-year-hero: 1.875rem; /* année des étagères (Mes années) */
-  --text-page-title: 2.5rem;
+  --text-page-title: 2.25rem;
 
   /* Espacements */
   --space-1: 0.25rem;
@@ -140,6 +141,7 @@
   --font-display: var(--font-manrope), "Manrope", system-ui, sans-serif;
   --font-weight-title: 800;
   --font-style-page-title: normal;
+  --font-weight-page-title: 700;
 
   --text-sm: 0.875rem;
   --text-base: 1rem;

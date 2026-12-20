@@ -3,7 +3,10 @@
   font-family: var(--font-display);
   font-size: var(--text-page-title);
   font-style: var(--font-style-page-title);
-  font-weight: 400;
+  font-weight: var(--font-weight-page-title);
   line-height: 1.1;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
+  /* Jamais de coupure au milieu d'un mot (« biblio-thèque ») */
+  hyphens: manual;
+  overflow-wrap: normal;
 }
