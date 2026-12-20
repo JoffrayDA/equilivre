@@ -7,7 +7,7 @@ import { GeneratedCover } from "@/components/covers/GeneratedCover";
 import { CurrentReadPanel } from "@/components/books/CurrentReadPanel";
 import { DeleteBookButton } from "@/components/books/DeleteBookButton";
 import { LoanPanel } from "@/components/books/LoanPanel";
-import { envieAchetee } from "@/lib/books/actions";
+import { basculerCoupDeCoeur, envieAchetee } from "@/lib/books/actions";
 import { finishedLabel } from "@/lib/books/display";
 import { formatLabel, genreLabel } from "@/lib/books/labels";
 import { getBookWithReadings, getSeriesBooks } from "@/lib/books/queries";
@@ -62,7 +62,17 @@ async function Fiche({ params }: { params: PageProps<"/livre/[id]">["params"] })
             {book.series_index ? `, ${tomeLabel(book.series_index)}` : ""}
           </p>
         ) : null}
-        {favorite ? <p className={styles.favorite}>Coup de cœur</p> : null}
+        {book.readings.length > 0 ? (
+          <form action={basculerCoupDeCoeur}>
+            <input type="hidden" name="bookId" value={book.id} />
+            {/* La plus récente : les lectures arrivent triées de la plus récente à la plus ancienne. */}
+            <input type="hidden" name="readingId" value={book.readings[0].id} />
+            <input type="hidden" name="favorite" value={favorite ? "0" : "1"} />
+            <button type="submit" className={styles.favorite} aria-pressed={favorite}>
+              <span aria-hidden="true">{favorite ? "♥" : "♡"}</span> Coup de cœur
+            </button>
+          </form>
+        ) : null}
       </header>
 
       {details.length > 0 ? (

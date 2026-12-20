@@ -305,6 +305,25 @@ export async function envieAchetee(fd: FormData): Promise<void> {
   redirect(bookId ? `/livre/${bookId}` : "/envies");
 }
 
+/**
+ * Coup de cœur depuis la fiche : l'ajoute à la lecture la plus récente,
+ * ou le retire de toutes les lectures du livre.
+ */
+export async function basculerCoupDeCoeur(fd: FormData): Promise<void> {
+  const bookId = String(fd.get("bookId") ?? "");
+  const readingId = String(fd.get("readingId") ?? "");
+  const on = fd.get("favorite") === "1";
+  const supabase = await createClient();
+  const { error } = on
+    ? await supabase.from("readings").update({ favorite: true }).eq("id", readingId).eq("book_id", bookId)
+    : await supabase.from("readings").update({ favorite: false }).eq("book_id", bookId);
+  if (error) {
+    console.error("basculerCoupDeCoeur", error);
+    throw new Error("La modification a échoué. Réessayez.");
+  }
+  redirect(`/livre/${bookId}`);
+}
+
 /** Retire une envie ; le livre disparaît aussi s'il n'a aucune lecture. */
 export async function supprimerEnvie(fd: FormData): Promise<void> {
   const wishId = String(fd.get("wishId") ?? "");
