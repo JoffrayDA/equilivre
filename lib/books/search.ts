@@ -18,7 +18,7 @@ export type SearchResult = {
 /** Délai par essai ; un échec ou un dépassement déclenche un second essai. */
 const TIMEOUT_MS = 5000;
 const MAX_RESULTS = 20;
-const USER_AGENT = "Equilivre/0.1 (application personnelle de suivi de lectures)";
+export const USER_AGENT = "Equilivre/0.1 (application personnelle de suivi de lectures)";
 
 const OL_FIELDS = [
   "key", "title", "author_name", "cover_i", "number_of_pages_median", "language", "subject",
@@ -41,7 +41,7 @@ type OlDoc = {
   editions?: { docs?: OlEdition[] };
 };
 
-function olCover(id: number | undefined): string | null {
+export function olCover(id: number | undefined): string | null {
   return id ? `https://covers.openlibrary.org/b/id/${id}-M.jpg?default=false` : null;
 }
 
